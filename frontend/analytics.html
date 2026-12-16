@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vanguard Knights — Incident Time-Series Analytics</title>
+  <link rel="stylesheet" href="css/base.css?v=20261219" />
+  <link rel="stylesheet" href="css/report-chart.css?v=20261219" />
+</head>
+<body class="analytics-page">
+  <div class="wrap">
+    <header class="panel app-header">
+      <div>
+        <h1><bdi>Vanguard Knights</bdi> — Incident Time-Series Analytics</h1>
+        <p>Standalone page: live charts from server data (incident volume, average ETA, ESI 1–5 acuity distribution) and a comparison of manual versus smart AI dispatch</p>
+      </div>
+      <div class="analytics-toolbar no-print">
+        <button id="anBackBtn" type="button" class="btn btn-primary">Back to Command Map</button>
+        <button id="anRefreshBtn" type="button" class="btn btn-report">Refresh Now</button>
+        <label class="check"><input id="anAuto" type="checkbox" checked /> Auto-refresh every 10 seconds</label>
+        <button id="anPrintBtn" type="button" class="btn btn-secondary">Print / Save as PDF</button>
+      </div>
+    </header>
+
+    <div id="anStatus" class="panel page-card analytics-stamp" role="status" aria-live="polite">Loading data from the server…</div>
+
+    <!-- Judges' card: Manual vs. Smart Dispatch, FIRST on the page (directly under the status bar). Drawn by js/report-chart.js (renderCompare) from live backend data. -->
+    <section id="vkCompare" class="panel page-card vk-compare" aria-live="polite">
+      <div class="ts-empty" role="status">Loading the Manual vs. Smart AI Dispatch comparison…</div>
+    </section>
+    <!-- Same element ids as the report section in index.html, so js/report-chart.js draws both identically. -->
+    <section id="reportAnalytics" class="panel page-card report-analytics" aria-labelledby="tsTitle">
+      <div class="ts-head">
+        <h3 id="tsTitle">Incident Time-Series Analytics</h3>
+        <div id="tsTabs" class="ts-tabs no-print" role="tablist" aria-label="Chart type" hidden>
+          <button type="button" class="btn btn-secondary ts-tab active" role="tab" data-tab="volume" aria-selected="true">Incident Volume &amp; Average ETA</button>
+          <button type="button" class="btn btn-secondary ts-tab" role="tab" data-tab="esi" aria-selected="false">ESI 1–5 Acuity Distribution</button>
+          <button id="tsShareBtn" type="button" class="btn btn-secondary ts-share" aria-pressed="false" hidden>View: count</button>
+        </div>
+      </div>
+      <div id="tsEmpty" class="ts-empty" role="status">Loading time-series analytics…</div>
+      <div id="tsBody" hidden>
+        <div id="tsSummary" class="report-metrics ts-summary"></div>
+        <p id="tsNote" class="muted ts-note"></p>
+        <div id="tsChart" class="ts-chart" dir="ltr"></div>
+        <div id="tsDetail" class="ts-detail" aria-live="polite"></div>
+        <div id="tsLegend" class="ts-legend"></div>
+      </div>
+      <details id="tsTableWrap" class="ts-table-wrap" open hidden>
+        <summary>Data table (same figures as the chart)</summary>
+        <div id="tsTable"></div>
+      </details>
+    </section>
+
+    <noscript><div class="panel page-card">This chart requires JavaScript to be enabled.</div></noscript>
+  </div>
+
+  <script src="js/report-chart.js?v=20261219"></script>
+  <script src="js/analytics.js?v=20261219"></script>
+</body>
+</html>

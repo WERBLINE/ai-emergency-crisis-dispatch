@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vanguard Knights — Human Approval Gate</title>
+  <link rel="stylesheet" href="css/base.css?v=20261215-en1" />
+  <link rel="stylesheet" href="css/approval.css?v=20261215-en1" />
+</head>
+<body>
+  <div class="wrap narrow">
+    <header class="panel app-header">
+      <div>
+        <h1>Human Approval Gate — <bdi>Vanguard Knights</bdi></h1>
+        <p>Review the agent's dispatch plan, then approve or reject it. No unit moves until you approve.</p>
+      </div>
+      <div class="header-actions">
+        <a class="btn btn-primary" href="index.html">Back to Map</a>
+        <span id="statusBadge" class="badge">Loading…</span>
+      </div>
+    </header>
+
+    <div id="banner" class="banner" role="status" aria-live="polite" hidden></div>
+
+    <div id="altCard" class="banner warn alt-card" hidden>
+      <div id="altText"></div>
+      <a id="altLink" class="btn btn-primary btn-block" href="#">Review and Approve Alternative Plan</a>
+    </div>
+
+    <div id="content" class="approval-grid" hidden>
+      <main>
+        <!-- Filled by approval.js (VK.replanNoteHtml): a collapsed .replan-note header; #replanText / #replanChanges live inside its drawer. -->
+        <div id="replanCard" class="replan-slot" hidden></div>
+
+        <section class="panel card">
+          <h2>Plan Summary <span id="planId" class="plan-id ltr"></span></h2>
+          <div id="summary" class="summary-grid"></div>
+          <p id="createdAt" class="muted"></p>
+        </section>
+
+        <section id="warningsCard" class="panel card warn-card" hidden>
+          <h2>Critical Alerts</h2>
+          <ul id="warnings"></ul>
+        </section>
+
+        <section id="preemptCard" class="panel card" hidden>
+          <h2>Unit Preemption — Diverted from Lower-Acuity Incidents</h2>
+          <div id="preemptions"></div>
+        </section>
+
+        <section class="panel card">
+          <h2>Dispatched Incidents (Sorted by Acuity)</h2>
+          <div id="assignments"></div>
+        </section>
+
+        <section class="panel card">
+          <h2>Deferred Incidents and Reasons</h2>
+          <div id="deferrals"></div>
+        </section>
+
+        <!-- Prank / non-medical calls the AI rejected (NONE): they get no unit, so they are neither "dispatched" nor "deferred". -->
+        <section id="filteredSection" class="panel card" aria-labelledby="filteredTitle">
+          <h2 id="filteredTitle">Rejected Calls — Prank / Non-Medical</h2>
+          <div id="filteredCalls"></div>
+        </section>
+      </main>
+
+      <aside>
+        <section class="panel card decision-card">
+          <h2>Decision</h2>
+          <details class="note-details">
+            <summary>Add an audit-log note (optional)</summary>
+            <label for="operatorNote" class="visually-hidden">Operator note</label>
+            <textarea id="operatorNote" class="textarea" rows="2" maxlength="500" placeholder="Recorded in the audit log"></textarea>
+          </details>
+          <div class="actions">
+            <button id="approveBtn" type="button" class="btn btn-approve">Approve and Dispatch Units</button>
+            <button id="rejectBtn" type="button" class="btn btn-reject">Reject Plan</button>
+          </div>
+          <p id="decisionHint" class="muted"></p>
+        </section>
+
+        <section class="panel card">
+          <h2>QR Code and Review Link</h2>
+          <div class="qr-box">
+            <div class="qr-frame"><img id="qrImage" alt="QR code for the review link" width="170" height="170" /></div>
+            <div id="approvalUrl" class="link-box ltr"></div>
+            <button id="copyBtn" type="button" class="btn btn-secondary btn-block">Copy Link</button>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <script src="js/common.js?v=20261215-en1"></script>
+  <script src="js/approval.js?v=20261215-en1"></script>
+</body>
+</html>

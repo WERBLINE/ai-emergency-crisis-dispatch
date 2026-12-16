@@ -1,0 +1,149 @@
+/* report-chart.css: everything the Time-Series Analytics section needs, in ONE file of its own.
+   Linked from index.html (report) and analytics.html (full page). It is a NEW file name on purpose: a browser
+   that kept an old copy of index.css still gets these rules. The chart's SVG also carries its own colours
+   (js/report-chart.js), so this file only adds layout, hover states and print styles. */
+
+.report-analytics { margin-top: 14px; }
+.ts-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+.ts-head h3 { margin: 0; color: var(--accent, #fdba74); font-size: 0.95rem; }
+.ts-head-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ts-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.ts-tab, .ts-share { font-size: 0.8rem; padding: 6px 12px; }
+.ts-tab.active { background: var(--blue, #2563eb); }
+
+.report-analytics .report-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.report-analytics .stat-box { background: var(--panel-soft, rgba(22,32,51,.9)); border: 1px solid var(--border, rgba(148,163,184,.28)); border-radius: 8px; padding: 6px 4px; text-align: center; }
+.report-analytics .stat-box .num { font-size: 1.1rem; font-weight: 800; line-height: 1.2; }
+.report-analytics .stat-box .lbl { font-size: 0.68rem; color: var(--muted, #cbd5e1); line-height: 1.25; }
+.ts-summary { margin-bottom: 8px; }
+.ts-note { font-size: 0.78rem; margin: 6px 0; min-height: 1.2em; }
+
+/* The status box is the visible "loading / error / empty" message: it must never be invisible or zero-height. */
+.ts-empty { background: var(--panel-soft, rgba(22,32,51,.9)); border: 1px solid var(--border, rgba(148,163,184,.28)); border-radius: 10px;
+  padding: 18px 14px; margin-bottom: 8px; font-size: 0.88rem; text-align: center; color: var(--muted, #cbd5e1); min-height: 3.2em; }
+
+.ts-chart { background: var(--panel-soft, rgba(22,32,51,.9)); border: 1px solid var(--border, rgba(148,163,184,.28)); border-radius: 12px;
+  padding: 8px 6px 4px; min-height: 240px; }
+.ts-svg { display: block; width: 100%; height: auto; min-height: 220px; max-height: 420px; }
+.ts-hit:hover, .ts-hit:focus { fill: rgba(148, 163, 184, 0.14); }
+.ts-hit:focus-visible { stroke: var(--accent, #fdba74); stroke-width: 1.5; }
+
+.ts-detail { margin-top: 8px; padding: 8px 12px; border-radius: 10px; font-size: 0.82rem; min-height: 2.6em;
+  background: var(--panel-soft, rgba(22,32,51,.9)); border: 1px solid var(--border, rgba(148,163,184,.28)); }
+.ts-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 0.78rem; color: var(--muted, #cbd5e1); }
+
+.ts-table-wrap { margin-top: 10px; font-size: 0.8rem; }
+.ts-table-wrap summary { cursor: pointer; color: var(--accent, #fdba74); font-weight: 700; padding: 4px 0; }
+.ts-table { width: 100%; border-collapse: collapse; font-size: 0.76rem; margin-top: 6px; }
+.ts-table th, .ts-table td { text-align: center; padding: 4px 6px; border-bottom: 1px solid var(--border, rgba(148,163,184,.28)); white-space: nowrap; }
+.ts-table th { color: var(--muted, #cbd5e1); font-weight: 700; }
+
+@media (max-width: 600px) { .ts-tab, .ts-share { flex: 1 1 100%; } }
+
+@media print {
+  .ts-chart, .ts-detail, .ts-empty { background: #f8fafc !important; border: 1px solid #cbd5e1 !important; color: #0f172a !important; }
+  .ts-tick, .ts-xlabel, .ts-axis-title, .ts-value { fill: #334155 !important; }
+  .ts-tick-eta { fill: #c2410c !important; }
+  .ts-grid, .ts-baseline { stroke: #cbd5e1 !important; }
+  .ts-hit { display: none; }
+  .ts-eta-dot { stroke: #fff !important; }
+  .ts-legend, .ts-table th { color: #334155 !important; }
+  .ts-table td, .ts-table th { border-color: #cbd5e1 !important; color: #0f172a !important; }
+  .report-analytics .stat-box { border: 1px solid #cbd5e1 !important; background: #f8fafc !important; color: #0f172a !important; }
+  .report-analytics .stat-box .lbl { color: #475569 !important; }
+  .ts-table-wrap:not([open]) > :not(summary) { display: block !important; }
+}
+
+/* ---- analytics.html (the dedicated page) ---- */
+.analytics-page .page-card { padding: 16px; margin-bottom: 12px; }
+.analytics-page .ts-chart { min-height: 320px; }
+.analytics-page .ts-svg { max-height: 520px; }
+.analytics-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.analytics-toolbar .check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.84rem; color: var(--muted, #cbd5e1); }
+.analytics-stamp { font-size: 0.8rem; color: var(--muted, #cbd5e1); }
+@media print { .analytics-page .no-print, .analytics-page .app-header .btn { display: none !important; } .analytics-page .panel { background: #fff !important; border: none !important; } body.analytics-page { background: #fff !important; } }
+
+/* ---- Manual vs. Smart Dispatch card for judges (#vkCompare, drawn by js/report-chart.js) ----
+   Green live banner on top, then exactly TWO columns: red = manual, green = smart dispatch (its live figures sit
+   inside the green cell, under a dashed divider). Each criterion is a full-width band above its pair of cells. */
+.vk-compare { margin-top: 14px; }
+.analytics-page .vk-compare { padding: 16px; margin-bottom: 12px; }
+.vkc-head h3 { margin: 0 0 8px; color: var(--accent, #fdba74); font-size: 0.95rem; }
+
+/* green live summary banner */
+.vkc-banner { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px;
+  background: rgba(34, 197, 94, 0.10); border: 1px solid rgba(34, 197, 94, 0.5); }
+.vkc-banner-title { display: block; margin-bottom: 8px; font-size: 0.84rem; font-weight: 800; color: #86efac; }
+.vkc-banner.is-empty { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.vkc-banner.is-empty .vkc-banner-title { margin: 0; }
+.vkc-banner-msg { font-size: 0.82rem; color: var(--text, #f8fafc); }
+.vkc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+.vkc-stat { background: rgba(15, 23, 42, 0.35); border: 1px solid rgba(34, 197, 94, 0.32); border-radius: 8px; padding: 6px 4px; text-align: center; }
+.vkc-num { font-size: 1.1rem; font-weight: 800; line-height: 1.25; color: var(--text, #f8fafc); font-variant-numeric: tabular-nums; }
+.vkc-lbl { font-size: 0.68rem; line-height: 1.25; color: var(--muted, #cbd5e1); }
+
+/* two-column table */
+.vkc-scroll { overflow-x: auto; }
+.vkc-table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 0.8rem; line-height: 1.6; }
+.vkc-table th, .vkc-table td { padding: 9px 12px; text-align: left; vertical-align: top; }
+.vkc-table thead th { font-size: 0.84rem; font-weight: 800; color: var(--text, #f8fafc); border-bottom: 3px solid; border-radius: 8px 8px 0 0; }
+.vkc-h-manual { background: rgba(248, 113, 113, 0.14); border-bottom-color: #f87171 !important; }
+.vkc-h-smart  { background: rgba(34, 197, 94, 0.14);  border-bottom-color: #22c55e !important; }
+
+.vkc-band .vkc-crit { padding: 14px 4px 4px; font-weight: 800; font-size: 0.82rem; color: var(--accent, #fdba74); }
+.vkc-manual, .vkc-smart { border-top: 1px solid var(--border, rgba(148,163,184,.28)); }
+.vkc-manual { color: var(--muted, #cbd5e1); background: rgba(248, 113, 113, 0.07); border-inline-start: 3px solid #f87171; }
+.vkc-smart  { color: var(--text, #f8fafc);    background: rgba(34, 197, 94, 0.09);  border-inline-start: 3px solid #22c55e; }
+
+/* live figures: inside the green cell, below a subtle dashed divider */
+.vkc-live { margin-top: 9px; padding-top: 8px; border-top: 1px dashed rgba(34, 197, 94, 0.55); font-size: 0.78rem; }
+.vkc-live ul { margin: 0; padding: 0 0 0 16px; }
+.vkc-live li { margin-bottom: 3px; font-variant-numeric: tabular-nums; }
+.vkc-group[data-state="waiting"] .vkc-live { color: var(--muted, #cbd5e1); font-style: italic; }
+
+/* small muted methodological footnote */
+.vkc-foot { font-size: 0.72rem; line-height: 1.55; margin: 10px 0 0; color: var(--muted, #cbd5e1); opacity: 0.85; }
+
+/* phones: the two columns stack (manual above smart), each labelled */
+/* "screen" only: an A4 page is ~700-790 CSS px wide, so without it print would fall into this phone layout and stack. */
+@media screen and (max-width: 760px) {
+  .vkc-table thead { display: none; }
+  .vkc-table, .vkc-table tbody, .vkc-table tr, .vkc-table th, .vkc-table td { display: block; width: 100%; box-sizing: border-box; }
+  .vkc-table td::before { content: attr(data-label); display: block; font-size: 0.72rem; font-weight: 800; margin-bottom: 3px; }
+  .vkc-manual::before { color: #fca5a5; }
+  .vkc-smart::before { color: #86efac; }
+  .vkc-band .vkc-crit { padding: 12px 2px 4px; }
+}
+
+@media print {
+  .analytics-page .app-header h1, .analytics-page .app-header p, .analytics-stamp { color: #0f172a !important; }
+  .vk-compare { background: #fff !important; }
+  .vkc-head h3 { color: #9a3412 !important; }
+  .vkc-banner { background: #f0fdf4 !important; border: 1px solid #86efac !important; break-inside: avoid; page-break-inside: avoid; }
+  .vkc-banner-title { color: #166534 !important; }
+  .vkc-banner-msg, .vkc-num { color: #0f172a !important; }
+  .vkc-lbl { color: #475569 !important; }
+  .vkc-stat { background: #fff !important; border: 1px solid #bbf7d0 !important; }
+
+  /* Always a true side-by-side 2-column table with visible grid lines (never the stacked phone cards). */
+  .vkc-scroll { overflow: visible !important; }
+  .vkc-table { display: table !important; width: 100% !important; table-layout: fixed; border-collapse: collapse !important; border: 1.5px solid #475569; font-size: 0.78rem; }
+  .vkc-table thead { display: table-header-group !important; }
+  .vkc-table tbody { display: table-row-group !important; }
+  .vkc-table tr { display: table-row !important; }
+  .vkc-table th, .vkc-table td { display: table-cell !important; width: auto !important; box-sizing: border-box; border: 1px solid #64748b !important; padding: 8px 10px !important; color: #0f172a !important; vertical-align: top; text-align: left; }
+  .vkc-table td::before { content: none !important; display: none !important; }
+  .vkc-table thead th { border-bottom: 3px solid !important; font-weight: 800; text-align: center; }
+  .vkc-h-manual { background: #fee2e2 !important; border-bottom-color: #dc2626 !important; }
+  .vkc-h-smart { background: #dcfce7 !important; border-bottom-color: #16a34a !important; }
+  .vkc-band .vkc-crit { background: #f1f5f9 !important; color: #9a3412 !important; padding: 7px 10px !important; font-size: 0.8rem; }
+  .vkc-manual { background: #fef2f2 !important; color: #334155 !important; }
+  .vkc-smart { background: #f0fdf4 !important; }
+  .vkc-live { border-top: 1px dashed #16a34a !important; }
+  .vkc-live li { color: #0f172a !important; }
+
+  /* rows never split across pages: the band stays with its cells, and the cells stay in one piece */
+  .vkc-group, .vkc-table tr, .vkc-table td { break-inside: avoid; page-break-inside: avoid; }
+  .vkc-band { break-after: avoid; page-break-after: avoid; }
+  .vkc-foot { color: #475569 !important; opacity: 1; }
+}

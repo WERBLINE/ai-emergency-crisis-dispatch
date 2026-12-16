@@ -1,0 +1,587 @@
+/* index.html only (shared styles are in base.css). English / LTR build. */
+
+/* ---- page frame: compact so the workspace fits one desktop screen ---- */
+body { padding: 8px 12px; }
+.wrap { max-width: 1760px; }
+
+.app-header { padding: 6px 14px; margin-bottom: 6px; }
+.app-header > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; }   /* title and subtitle on one line */
+.app-header h1 { font-size: 1.02rem; line-height: 1.3; }
+.app-header p { font-size: 0.74rem; line-height: 1.3; }
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 12px;
+  margin-bottom: 6px;
+}
+.controls .btn { padding: 4px 12px; }
+/* The Dispatch Agent label changes length with the slider ("Dispatch Agent (1)" ... "Dispatch Agent (30)"). The slider sits
+   right after the button, so a width change here would slide it sideways under the pointer mid-drag: the button keeps one
+   width for every label. (Desktop sizes are tuned in the single-row toolbar block further down.) */
+.controls #runBtn { min-width: 10.4rem; text-align: center; }
+
+/* simulation speed toggle: sits at the far end of the toolbar, lit up while the 6x demo speed is on */
+.controls .btn-speed {
+  margin-inline-start: auto;
+  background: rgba(51, 65, 85, 0.85);
+  border: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.controls .btn-speed:not(:disabled):hover { background: var(--slate-hover); }
+.controls .btn-speed.active {
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  border-color: #fde68a;
+  color: #fff;
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35), 0 0 14px rgba(245, 158, 11, 0.55);
+}
+.controls .btn-speed.active:not(:disabled):hover { background: linear-gradient(135deg, #fbbf24, #f97316); }
+
+/* Size of the next run (1-30), a slider right next to "Run agent"; never saved, always starts at 1.
+   Bright label + big live number so the current choice is obvious at a glance. The slider block keeps an explicit
+   dir="ltr" (see index.html): right = more incidents. */
+.controls .init-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 10px;
+  background: rgba(124, 58, 237, 0.14);
+  border: 1px solid rgba(167, 139, 250, 0.55);
+  border-radius: 10px;
+  white-space: nowrap;
+}
+.init-count-label { font-size: 0.8rem; font-weight: 700; color: var(--text); }
+.init-slider { display: inline-flex; align-items: center; gap: 6px; }
+.init-slider-end { font-size: 0.7rem; font-weight: 700; color: #c4b5fd; font-variant-numeric: tabular-nums; }
+.init-slider-input {
+  width: 170px;
+  height: 20px;
+  margin: 0;
+  cursor: pointer;
+  accent-color: #a78bfa;
+}
+.init-slider-input:focus-visible { outline: 2px solid #38bdf8; outline-offset: 3px; border-radius: 6px; }
+.init-slider-input:disabled { cursor: not-allowed; opacity: 0.55; }   /* readable, clearly locked while a request runs */
+.init-count-value {
+  min-width: 3ch;                                  /* "1" and "30" take the same room: nothing around it shifts */
+  padding: 1px 8px;
+  text-align: center;
+  font-size: 0.95rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  background: var(--violet);
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+
+/* ==========================================================================
+   Single-row toolbar (.panel.controls), desktop >= 1024px
+
+   The toolbar must stay on ONE line and never push the page sideways. Four width tiers shrink font, padding and
+   slider length together; gaps are a fixed 6px. The selectors are written as .panel.controls (+ id / class) so they
+   out-rank the .controls rules in this file and in ui-refresh.css whatever the load order. Below 1024px the
+   original wrapping toolbar is kept. overflow-x: auto is only a last-resort safety valve (it never shows in the
+   tiers below); it keeps every button reachable instead of wrapping or widening the page.
+   ========================================================================== */
+@media (min-width: 1024px) {
+  .panel.controls {
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 5px 8px;
+    white-space: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    zoom: 1;                                    /* 1.1 scale returns at >= 1680px (tier D) where there is room for it */
+  }
+  .panel.controls > * { flex: 0 0 auto; }
+  .panel.controls .btn { padding: 4px 6px; font-size: 0.7rem; line-height: 1.35; white-space: nowrap; }
+  .panel.controls #runBtn { min-width: 8.2rem; }          /* wide enough for "Dispatch Agent (30)" */
+  .panel.controls .init-count { flex: 0 1 auto; min-width: 0; gap: 5px; padding: 2px 6px; }
+  .panel.controls .init-count-label { font-size: 0.68rem; }
+  .panel.controls .init-slider { min-width: 0; gap: 4px; }
+  .panel.controls .init-slider-end { display: none; }
+  .panel.controls .init-slider-input { flex: 1 1 120px; width: 120px; min-width: 28px; }
+  .panel.controls .init-count-value { min-width: 2.6ch; padding: 1px 5px; font-size: 0.85rem; }
+
+  /* group dividers: with a 6px gap the extra margin goes away; the thin line sits in the middle of the gap */
+  .panel.controls > #reportBtn,
+  .panel.controls > #refreshBtn { margin-inline-start: 0; }
+  .panel.controls > #reportBtn::before,
+  .panel.controls > #refreshBtn::before { display: block; inset-inline-start: -4px; }
+}
+@media (min-width: 1200px) {
+  .panel.controls .btn { padding: 4px 8px; font-size: 0.74rem; }
+  .panel.controls #runBtn { min-width: 8.8rem; }
+  .panel.controls .init-count { gap: 6px; padding: 2px 8px; }
+  .panel.controls .init-count-label { font-size: 0.72rem; }
+  .panel.controls .init-slider-input { flex-basis: 160px; width: 160px; }
+  .panel.controls .init-count-value { padding: 1px 6px; }
+}
+@media (min-width: 1440px) {
+  .panel.controls .btn { padding: 4px 10px; font-size: 0.78rem; }
+  .panel.controls #runBtn { min-width: 9.5rem; }
+  .panel.controls .init-count-label { font-size: 0.76rem; }
+  .panel.controls .init-slider-end { display: inline; font-size: 0.68rem; }
+  .panel.controls .init-slider-input { flex-basis: 185px; width: 185px; }
+}
+@media (min-width: 1680px) {
+  .panel.controls { zoom: var(--ui-scale, 1.1); }
+  .panel.controls .btn { padding: 5px 12px; font-size: 0.82rem; }
+  .panel.controls #runBtn { min-width: 10.4rem; }
+  .panel.controls .init-count-label { font-size: 0.8rem; }
+  .panel.controls .init-slider-input { flex-basis: 200px; width: 200px; }
+  .panel.controls .init-count-value { font-size: 0.95rem; }
+}
+/* compact simulation-speed toggle (all desktop tiers); pinned to the far end of the bar */
+@media (min-width: 1024px) {
+  .panel.controls .btn.btn-speed { font-size: 0.74rem; padding: 3px 7px; margin-inline-start: auto; }
+}
+
+.control-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+/* "+10 Random Incidents": bright teal with dark text (about 8:1 contrast), so it stays readable next to the red urgent button */
+.control-group .btn-random {
+  background: #2dd4bf;
+  color: #042f2e;
+  border: 2px solid #99f6e4;
+  padding: 6px 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 0 0 1px rgba(4, 47, 46, 0.6), 0 2px 8px rgba(45, 212, 191, 0.25);
+  transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+}
+.control-group .btn-random:not(:disabled):hover { background: #5eead4; border-color: #ccfbf1; box-shadow: 0 0 0 1px rgba(4, 47, 46, 0.6), 0 3px 14px rgba(94, 234, 212, 0.55); transform: translateY(-1px); }
+.control-group .btn-random:not(:disabled):active { background: #14b8a6; transform: translateY(0); }
+.control-group .btn-random:disabled {
+  opacity: 1;                      /* a faded bright button is unreadable; use an explicit locked look instead */
+  background: #334155;
+  color: #cbd5e1;
+  border: 2px dashed #64748b;
+  box-shadow: none;
+}
+.urgent-input { flex: 1 1 100%; min-width: 0; }
+.check { font-size: 0.8rem; color: var(--muted); display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+
+.status-line { margin-bottom: 8px; padding: 4px 12px; line-height: 1.3; }
+
+/* ---- 3-column command center (left to right): .side-right | map | .side-left ---- */
+:root { --workspace-h: max(560px, calc(100vh - 150px)); }
+
+.main-grid {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr) 300px;   /* first column = .side-right (fleet, plan, incident board) */
+  grid-template-rows: minmax(0, 1fr);
+  gap: 12px;
+  height: var(--workspace-h);
+}
+
+#map {
+  direction: ltr;               /* Leaflet expects left-to-right */
+  width: 100%;
+  height: calc(100vh - 150px);
+  min-height: 560px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  z-index: 1;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+#map.picking { cursor: crosshair; }
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.sidebar .card { margin-bottom: 0; flex: none; padding: 11px; }
+.sidebar .card h2 { font-size: 0.92rem; margin-bottom: 7px; }
+
+/* left column: the chat takes all the height the urgent-incident card leaves free */
+.side-left { overflow-y: auto; overflow-x: hidden; }
+.chat-card { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+
+/* desktop: open cards never shrink-clip. The column scrolls (overflow-y: auto) when two or more cards are open;
+   a lone open chat card still fills the free height exactly as before (it only grows, never shrinks below its content). */
+@media (min-width: 1101px) {
+  .side-left, .side-right { overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+  .sidebar .card.acc.is-open { flex-shrink: 0; }
+  .chat-card { flex: 1 0 auto; min-height: auto; }
+  .chat-messages { flex: 1 1 180px; min-height: 180px; overflow-y: auto; }   /* bounded, clean; scrolls itself */
+}
+
+/* narrower than 1100px: one column, map first */
+@media (max-width: 1100px) {
+  body { padding: 12px; }
+  .main-grid { display: flex; flex-direction: column; height: auto; }
+  #map { order: -1; height: 62vh; min-height: 420px; }
+  .side-right { order: 1; }
+  .side-left { order: 2; overflow: visible; }
+  .sidebar { overflow: visible; }
+  .chat-card { flex: none; }
+  .chat-messages { height: 220px; flex: none; }
+}
+
+/* ---- plan card ---- */
+.plan-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.plan-id { font-size: 0.8rem; word-break: break-all; }
+.plan-head .badge { font-size: 0.7rem; padding: 3px 9px; }
+.plan-counts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
+.count-box { background: var(--panel-soft); border: 1px solid var(--border); border-radius: 8px; padding: 5px; text-align: center; }
+.count-box .num { font-weight: 800; }
+.count-box .lbl { font-size: 0.68rem; color: var(--muted); }
+
+.plan-qr { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 8px 0; text-align: center; }
+.plan-qr .qr-frame { background: #fff; padding: 5px; border-radius: 10px; line-height: 0; }
+.plan-qr img { width: 130px; height: 130px; }
+.plan-url { font-size: 0.72rem; word-break: break-all; text-align: start; color: var(--muted); }
+
+.plan-lists { max-height: 200px; overflow-y: auto; margin-top: 8px; font-size: 0.78rem; }
+.plan-lists h3 { font-size: 0.8rem; color: var(--accent); margin: 6px 0 3px; }
+.plan-lists ul { list-style: none; }
+.plan-lists li { padding: 3px 0; border-bottom: 1px solid var(--border); }
+.plan-lists li.is-done { opacity: 0.85; }
+.done-pill { display: inline-block; margin-inline-start: 4px; padding: 1px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 700;
+  white-space: nowrap; background: rgba(22, 163, 74, 0.24); color: #86efac; border: 1px solid rgba(22, 163, 74, 0.55); }
+.state-pill { display: inline-block; margin-inline-start: 4px; padding: 1px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; white-space: nowrap; }
+.assigned-pill { background: rgba(59, 130, 246, 0.22); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.6); }
+.def-reason[hidden] { display: none; }
+.plan-lists .warn-line { color: #fca5a5; font-weight: 700; }
+.empty-hint { color: var(--muted); font-size: 0.85rem; }
+
+/* ---- chat ---- */
+.chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+.chip {
+  background: rgba(51, 65, 85, 0.85);
+  border: 1px solid var(--border);
+  color: #e2e8f0;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.chip:hover { background: var(--slate-hover); }
+
+.chat-messages {
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px;
+  flex: 1 1 0;
+  min-height: 120px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 8px;
+  font-size: 0.8rem;
+}
+.chat-msg { padding: 7px 10px; border-radius: 10px; line-height: 1.5; max-width: 94%; white-space: pre-wrap; }
+.chat-msg.bot { background: rgba(30, 41, 59, 0.95); border: 1px solid rgba(56, 189, 248, 0.3); align-self: flex-start; }
+.chat-msg.user { background: rgba(124, 58, 237, 0.35); border: 1px solid rgba(167, 139, 250, 0.45); align-self: flex-end; }
+.chat-msg.err { background: rgba(220, 38, 38, 0.22); border: 1px solid rgba(220, 38, 38, 0.45); align-self: flex-start; }
+.chat-msg.wait { opacity: 0.7; font-style: italic; }
+.chat-input-row { display: flex; gap: 6px; }
+.chat-input-row .input { flex: 1; min-width: 0; }   /* lets the field shrink so the send button stays inside the card */
+
+/* ---- legend and stats ---- */
+.legend { display: flex; flex-direction: column; gap: 8px; }
+.lg-group h3 { font-size: 0.68rem; font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+.lg-group ul { list-style: none; display: grid; gap: 5px 6px; }
+.lg-group ul.cols-2 { grid-template-columns: 1fr 1fr; }
+/* English ESI names ("Resuscitation", "Less urgent") are longer than the old labels: two columns, wrapping allowed */
+.lg-group ul.cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; }
+.lg-group ul.cols-3 li { gap: 5px; font-size: 0.68rem; white-space: normal; }
+.lg-group li { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 0.7rem; line-height: 1.25; color: #e2e8f0; }
+.lg-group small { display: block; font-size: 0.6rem; color: var(--muted); }
+.lg-ico { flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.lg-ico.pill { width: 56px; }
+.lg-ico.sq { width: 30px; }
+.lg-routes { border-top: 1px solid var(--border); padding-top: 7px; }
+.lg-routes ul { grid-template-columns: 1fr 1fr; }
+.lg-line { flex: none; width: 24px; height: 0; border-top: 3px solid #cbd5e1; }
+.lg-line.dashed { border-top-style: dashed; }
+.lg-line.return { border-top: 3px dotted var(--mk-return); }      /* the cyan drive-home line (return_route) */
+.cols-3 .lg-ico.sq { width: 28px; }
+
+/* six columns: the three fleet counters (available / returning / busy) share the first row, the two others the second */
+.stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-bottom: 9px; }
+.stats .stat-box { grid-column: span 2; }
+.stats .stat-box:nth-child(n + 4) { grid-column: span 3; }
+.stat-box { background: var(--panel-soft); border: 1px solid var(--border); border-radius: 8px; padding: 5px 2px; text-align: center; }
+.stat-box .num { font-size: 1.05rem; font-weight: 800; line-height: 1.2; }
+.stat-box .lbl { font-size: 0.64rem; color: var(--muted); line-height: 1.25; }
+.stat-box.stat-returning { border-color: rgba(6, 182, 212, 0.55); }
+.stat-box.stat-returning .num { color: var(--mk-return); }
+
+/* ---- map markers: inline-SVG tactical badges (the legend reuses the very same markup) ---- */
+:root {
+  --mk-icu: #dc2626;       /* ICU hospital */
+  --mk-clinic: #0284c7;    /* facility without ICU */
+  --mk-free: #f97316;      /* ambulance available */
+  --mk-busy: #475569;      /* ambulance busy */
+  --mk-return: #06b6d4;    /* ambulance RETURNING to its base (marker, return_route line, legend) */
+  --mk-esi-1: #ef4444;
+  --mk-esi-2: #f97316;
+  --mk-esi-3: #eab308;
+  --mk-esi-4: #3b82f6;
+  --mk-esi-5: #22c55e;
+  --mk-ink: #0f172a;
+}
+
+/* Leaflet's marker box is only a positioning frame: the badge inside takes the clicks and hovers. */
+.leaflet-marker-icon.vk-mk, .leaflet-marker-icon.vk-mk.leaflet-interactive {
+  display: flex; align-items: center; justify-content: center; pointer-events: none;
+}
+.vk-mk > * { pointer-events: auto; }
+
+.hosp-badge, .amb-badge, .inc-badge {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  direction: ltr;               /* identical in the legend and on the map */
+  color: #fff;
+  font-weight: 800;
+  line-height: 1;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1.5px rgba(15, 23, 42, 0.9), 0 2px 6px rgba(0, 0, 0, 0.5);   /* dark outer ring: readable on light roads */
+}
+.ic { display: block; flex: none; }
+.ic .cut { fill: var(--badge); }
+.ic .wheel { fill: #fff; stroke: var(--badge); stroke-width: 1.1; }
+
+/* hospitals: pills (ICU always on top, see zIndexOffset in index.js) */
+.hosp-badge { height: 24px; border-radius: 999px; gap: 4px; font-size: 11px; white-space: nowrap; }
+.hosp-badge b { font-weight: 800; letter-spacing: 0.02em; }
+.hosp-badge.icu { background: var(--mk-icu); --badge: var(--mk-icu); padding: 0 4px; gap: 3px; font-size: 10.5px; }
+.hosp-badge.icu .ic { width: 11px; height: 11px; }
+.hosp-badge.plain { background: var(--mk-clinic); --badge: var(--mk-clinic); }
+.hosp-badge i { font-style: normal; font-size: 9.5px; font-weight: 700; opacity: 0.8; }
+
+/* ambulances: rounded squares, so shape (not only colour) tells them from round incident badges */
+.amb-badge { flex-direction: column; gap: 1px; border-radius: 9px; }
+.amb-badge b { font-size: 9px; font-weight: 800; letter-spacing: 0.02em; }
+.amb-badge.free { background: var(--mk-free); --badge: var(--mk-free); }
+.amb-badge.busy { background: var(--mk-busy); --badge: var(--mk-busy); opacity: 0.85; }
+.amb-badge.returning { background: var(--mk-return); --badge: var(--mk-return); }
+.amb-badge { transition: transform 0.35s ease; }      /* the shift into the parking row under a hospital */
+/* on its way: full opacity and a soft glow in the colour of its route line */
+.amb-badge.moving { opacity: 1; animation: vk-glow 1.3s ease-in-out infinite; }
+@keyframes vk-glow {
+  0%, 100% { box-shadow: 0 0 0 1.5px rgba(15, 23, 42, 0.9), 0 0 5px 2px var(--glow, #f97316); }
+  50%      { box-shadow: 0 0 0 1.5px rgba(15, 23, 42, 0.9), 0 0 13px 5px var(--glow, #f97316); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .amb-badge.moving { animation: none; box-shadow: 0 0 0 1.5px rgba(15, 23, 42, 0.9), 0 0 9px 3px var(--glow, #f97316); }
+}
+
+/* incidents: round, colour by ESI, the number is always printed */
+.inc-badge { width: 24px; height: 24px; border-radius: 50%; font-size: 12px; background: #64748b; }
+.inc-badge.esi-1 { background: var(--mk-esi-1); }
+.inc-badge.esi-2 { background: var(--mk-esi-2); }
+.inc-badge.esi-3 { background: var(--mk-esi-3); color: var(--mk-ink); }
+.inc-badge.esi-4 { background: var(--mk-esi-4); }
+.inc-badge.esi-5 { background: var(--mk-esi-5); }
+.inc-badge.esi-1::after {                    /* pulse ring: the most critical cases pull the eye */
+  content: ""; position: absolute; inset: -5px; box-sizing: border-box; border-radius: 50%;
+  border: 2px solid var(--mk-esi-1); pointer-events: none;
+  animation: vk-pulse 1.8s ease-out infinite;
+}
+@keyframes vk-pulse { 0% { transform: scale(0.7); opacity: 0.9; } 100% { transform: scale(1.35); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .inc-badge.esi-1::after { animation: none; transform: none; opacity: 0.55; } }
+
+/* deferred: same ESI colour, dashed border and a small pause badge */
+.inc-badge.deferred { border-style: dashed; }
+.inc-badge .pause {
+  position: absolute; top: -7px; right: -7px; width: 14px; height: 14px; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; background: var(--mk-ink); border: 1.5px solid #fff;
+}
+
+/* hover tooltip: the full name and details, kept off the map until asked for */
+.leaflet-tooltip.vk-tip {
+  direction: ltr; text-align: start; white-space: nowrap;
+  font: 600 12px/1.4 system-ui, "Segoe UI", Tahoma, sans-serif;
+  padding: 3px 8px; color: #f8fafc; background: var(--mk-ink);
+  border: 1px solid rgba(148, 163, 184, 0.55); border-radius: 6px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+.leaflet-tooltip-top.vk-tip::before { border-top-color: var(--mk-ink); }
+
+/* Temporary pin for the spot picked on the map for a sudden incident (removed after submission). */
+.target-pin {
+  width: 34px; height: 34px; box-sizing: border-box; border-radius: 50%;
+  border: 3px solid var(--red); background: rgba(220, 38, 38, 0.18);
+  box-shadow: 0 0 0 2px #fff, 0 2px 8px rgba(0, 0, 0, 0.5);
+  background-image:
+    linear-gradient(var(--red), var(--red)), linear-gradient(var(--red), var(--red));
+  background-size: 2px 100%, 100% 2px;
+  background-position: center, center;
+  background-repeat: no-repeat;
+}
+.test-pin { background: #fff; color: #0f172a; border-radius: 50%; width: 20px; height: 20px; }
+
+.popup { direction: ltr; text-align: start; font-family: system-ui, sans-serif; font-size: 0.85rem; line-height: 1.5; }
+.popup .text { text-align: start; unicode-bidi: plaintext; margin: 3px 0; }
+
+/* live mission countdown (ambulance tooltip and popup): fixed-width digits so the text never jitters while it ticks */
+.eta-clock { direction: ltr; unicode-bidi: isolate; display: inline-block; font-variant-numeric: tabular-nums; font-weight: 800; letter-spacing: 0.02em; }
+.popup.amb-popup { min-width: 205px; }
+.popup .phase { display: inline-block; padding: 0 7px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; color: #fff; background: #475569; }
+.popup .phase.p-toIncident, .popup .phase.p-toHospital { background: #ea580c; }
+.popup .phase.p-pickup, .popup .phase.p-handover { background: #0284c7; }
+.popup .phase.p-returning { background: #16a34a; }
+.popup .ret-badge, .leaflet-tooltip .ret-badge { display: inline-block; padding: 0 7px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; color: #042f2e; background: var(--mk-return); direction: ltr; unicode-bidi: isolate; }
+.popup .muted { color: #475569; font-size: 0.74rem; }
+.popup .rows dd small { color: #475569; font-size: 0.72rem; }
+.popup .rows { display: grid; grid-template-columns: auto auto; gap: 1px 10px; justify-content: space-between; margin-top: 3px; }
+.popup .rows dt { color: #475569; }
+.popup .rows dd { margin: 0; text-align: end; }
+
+/* ---- post-crisis report ---- */
+.report { margin-top: 16px; padding: 18px; }
+.report h2 { color: #38bdf8; font-size: 1.1rem; }
+.report h3 { font-size: 0.95rem; color: var(--accent); margin: 12px 0 8px; }
+.report-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+.report-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.report-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.report-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 6px; }
+@media (max-width: 900px) { .report-grid { grid-template-columns: 1fr; } }
+/* NONE badge: a prank / non-medical call has no ESI level, so it never gets an ESI colour. */
+.none-tag {
+  display: inline-block; box-sizing: border-box; padding: 1px 9px; border-radius: 999px;
+  background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1;
+  font-size: 0.72rem; font-weight: 700; line-height: 1.5; letter-spacing: 0.03em; white-space: nowrap;
+}
+.filtered-call { opacity: 0.95; }
+.sub-box { background: var(--panel-soft); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; font-size: 0.84rem; }
+.sub-box .text { text-align: start; unicode-bidi: plaintext; }
+.audit-table { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+.audit-table th, .audit-table td { text-align: start; padding: 4px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.audit-table td { white-space: nowrap; }
+.audit-table td:last-child { white-space: normal; word-break: break-word; min-width: 220px; }
+.audit-scroll { max-height: 520px; overflow: auto; }
+
+/* ---- print: only the report ---- */
+@media print {
+  body { background: #fff !important; color: #0f172a !important; padding: 0; }
+  .app-header, .controls, .status-line, .main-grid, .no-print { display: none !important; }
+  .report { display: block !important; background: #fff !important; color: #0f172a !important; border: none !important; margin: 0; padding: 12px; backdrop-filter: none; }
+  .report h2, .report h3 { color: #0f172a !important; }
+  .sub-box { background: #f8fafc !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important; }
+  .muted { color: #475569 !important; }
+  .audit-scroll { max-height: none; overflow: visible; }
+}
+
+/* Alternative plan note (.replan-note): shared component, styled in base.css */
+
+/* ---- report: time-series analytics chart (js/report-chart.js) ---- */
+.report-analytics { margin-top: 14px; }
+.ts-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+.ts-head h3 { margin: 0; }
+.ts-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.ts-tab, .ts-share { font-size: 0.8rem; padding: 6px 12px; }
+.ts-tab.active { background: var(--blue); }
+.ts-summary { margin-bottom: 8px; }
+.ts-note { font-size: 0.78rem; margin: 6px 0; min-height: 1.2em; }
+.ts-chart { background: var(--panel-soft); border: 1px solid var(--border); border-radius: 12px; padding: 8px 6px 4px; }
+.ts-svg { display: block; width: 100%; height: auto; max-height: 360px; }
+.ts-grid { stroke: var(--border); stroke-width: 1; stroke-dasharray: 3 4; }
+.ts-baseline { stroke: var(--muted); stroke-width: 1; opacity: 0.7; }
+.ts-tick, .ts-xlabel, .ts-axis-title, .ts-value { fill: var(--muted); font-size: 11px; }
+.ts-xlabel-2 { opacity: 0.8; font-size: 10px; }
+.ts-axis-title { font-size: 10.5px; font-weight: 700; }
+.ts-tick-eta { fill: #fdba74; }
+.ts-value { fill: var(--text); font-weight: 700; }
+.ts-bar { fill: #38bdf8; opacity: 0.88; }
+.ts-eta-line { fill: none; stroke: #fb923c; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.ts-eta-dot { fill: #fb923c; stroke: #0f172a; stroke-width: 1.5; }
+.ts-seg { stroke: rgba(15, 23, 42, 0.55); stroke-width: 1; }
+.ts-seg-1 { fill: var(--esi-1); background: var(--esi-1); }
+.ts-seg-2 { fill: var(--esi-2); background: var(--esi-2); }
+.ts-seg-3 { fill: var(--esi-3); background: var(--esi-3); }
+.ts-seg-4 { fill: var(--esi-4); background: var(--esi-4); }
+.ts-seg-5 { fill: var(--esi-5); background: var(--esi-5); }
+.ts-seg-label { fill: #fff; font-size: 11px; font-weight: 800; pointer-events: none; }
+.ts-dim { opacity: 0.55; }
+.ts-hit { fill: transparent; cursor: pointer; outline: none; }
+.ts-hit:hover, .ts-hit:focus { fill: rgba(148, 163, 184, 0.14); }
+.ts-hit:focus-visible { stroke: var(--accent); stroke-width: 1.5; }
+.ts-detail { margin-top: 8px; padding: 8px 12px; border-radius: 10px; font-size: 0.82rem; min-height: 2.6em;
+  background: var(--panel-soft); border: 1px solid var(--border); }
+.ts-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 0.78rem; color: var(--muted); }
+.ts-key { display: inline-flex; align-items: center; gap: 6px; }
+.ts-sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; }
+.ts-sw-bar { background: #38bdf8; }
+.ts-sw-eta { background: #fb923c; height: 4px; border-radius: 2px; }
+.ts-empty { text-align: center; color: var(--muted); }
+@media (max-width: 600px) { .ts-tab, .ts-share { flex: 1 1 100%; } }
+@media print {
+  .ts-chart, .ts-detail { background: #f8fafc !important; border: 1px solid #cbd5e1 !important; }
+  .ts-tick, .ts-xlabel, .ts-axis-title, .ts-value { fill: #334155 !important; }
+  .ts-tick-eta { fill: #c2410c !important; }
+  .ts-grid, .ts-baseline { stroke: #cbd5e1 !important; }
+  .ts-dim { opacity: 1 !important; }
+  .ts-hit { display: none; }
+  .ts-eta-dot { stroke: #fff; }
+  .ts-legend { color: #334155 !important; }
+  .report .stat-box { border: 1px solid #cbd5e1 !important; background: #f8fafc !important; color: #0f172a !important; }
+  .report .stat-box .lbl { color: #475569 !important; }
+}
+
+/* ---- live all-incidents board ("All Active Incidents", .side-right column) ---- */
+.board-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.board-tab {
+  background: rgba(51, 65, 85, 0.85); border: 1px solid var(--border); color: #e2e8f0;
+  border-radius: 999px; padding: 3px 9px; font: inherit; font-size: 0.72rem; font-weight: 700; cursor: pointer;
+}
+.board-tab:hover { background: var(--slate-hover); }
+.board-tab.active { background: var(--blue); border-color: #60a5fa; color: #fff; }
+.board-tab:focus-visible, .board-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.board-list {
+  max-height: 280px; overflow-y: auto; scrollbar-width: thin;
+  display: flex; flex-direction: column; gap: 6px; padding-inline-end: 3px;
+}
+.board-row {
+  flex: none; cursor: pointer; padding: 6px 8px; border-radius: 10px; font-size: 0.76rem;
+  background: rgba(15, 23, 42, 0.88); border: 1px solid var(--border); border-inline-start: 3px solid var(--slate-hover);
+}
+.board-row:hover { background: rgba(30, 41, 59, 0.95); }
+.board-row.is-focused { border-color: var(--accent); }
+.board-row.st-dispatched { border-inline-start-color: #3b82f6; }
+.board-row.st-deferred   { border-inline-start-color: #eab308; }
+.board-row.st-completed  { border-inline-start-color: #22c55e; }
+.board-row.st-prank      { border-inline-start-color: #94a3b8; }
+.board-row.st-pending    { border-inline-start-color: #a78bfa; }
+.board-row.st-completed .br-text, .board-row.st-prank .br-text { opacity: 0.8; }
+
+.br-top { display: flex; align-items: center; gap: 6px; }
+.br-id { font-weight: 800; white-space: nowrap; }
+.br-dbid { margin-inline-start: 4px; color: var(--muted); font-size: 0.66rem; font-weight: 600; }
+.br-status {
+  margin-inline-start: auto; padding: 1px 8px; border-radius: 999px; border: 1px solid;
+  font-size: 0.68rem; font-weight: 800; white-space: nowrap;
+}
+.br-status.st-dispatched { background: rgba(59, 130, 246, 0.22); color: #93c5fd; border-color: rgba(59, 130, 246, 0.6); }
+.br-status.st-deferred   { background: rgba(234, 179, 8, 0.2);   color: #fde047; border-color: rgba(234, 179, 8, 0.5); }
+.br-status.st-completed  { background: rgba(22, 163, 74, 0.24);  color: #86efac; border-color: rgba(22, 163, 74, 0.5); }
+.br-status.st-prank      { background: rgba(148, 163, 184, 0.2); color: #e2e8f0; border-color: rgba(148, 163, 184, 0.55); }
+.br-status.st-pending    { background: rgba(124, 58, 237, 0.22); color: #c4b5fd; border-color: rgba(124, 58, 237, 0.55); }
+
+.br-route { display: flex; align-items: center; gap: 6px; margin-top: 3px; color: #e2e8f0; font-size: 0.74rem; }
+.br-path { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.br-eta { flex: none; color: #fde68a; font-weight: 700; font-variant-numeric: tabular-nums; direction: ltr; }
+.br-eta:empty { display: none; }
+.br-note { color: var(--muted); }
+.br-text { margin-top: 2px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; }

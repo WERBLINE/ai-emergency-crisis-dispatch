@@ -1,0 +1,586 @@
+/* ==========================================================================
+   Vanguard Knights — index.html UI refresh (Step 1: CSS only)
+
+   ADDITIVE stylesheet (English / LTR build). Load it AFTER css/index.css:
+     <link rel="stylesheet" href="css/ui-refresh.css?v=20261215-en1" />
+   It changes looks only: no IDs, no class names and no behaviour of the
+   existing files are touched, and removing this file restores the old look.
+
+   MARKUP CONTRACT (used by Step 2, nothing here depends on it yet)
+   -----------------------------------------------------------------------
+   Accordion (collapsed unless it carries .is-open):
+
+     <section class="panel card acc [is-open]">
+       <h2><button type="button" class="acc-toggle" aria-expanded="false"
+                   aria-controls="xyz">Title <span class="acc-meta">…</span></button></h2>
+       <div class="acc-panel" id="xyz">
+         <div class="acc-inner"> …existing content… </div>
+       </div>
+     </section>
+
+   Nested accordion inside a card (e.g. the legend guide): add .acc-sub
+   instead of .panel .card.
+   The chevron is drawn by CSS (▸ rotated 90° = ▾), so the HTML has no arrow.
+   Step 2's JS only toggles .is-open on .acc and aria-expanded on the toggle.
+
+   Top-bar groups (optional wrappers; the CSS also works with NO wrappers):
+     <div class="ctrl-group"> …buttons… </div>
+   ========================================================================== */
+
+
+/* --------------------------------------------------------------------------
+   1. Calmer palette tokens (index.html only)
+   -------------------------------------------------------------------------- */
+:root {
+  --border: rgba(148, 163, 184, 0.18);          /* was .28: softer lines */
+  --border-strong: rgba(148, 163, 184, 0.32);
+  --panel: rgba(15, 23, 42, 0.88);
+  --panel-soft: rgba(30, 41, 59, 0.62);
+  --surface-hover: rgba(148, 163, 184, 0.08);
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --acc-speed: 0.28s;
+  --gap: 14px;
+}
+
+.panel { border-radius: 16px; box-shadow: 0 6px 22px rgba(2, 6, 23, 0.28); }
+
+
+/* --------------------------------------------------------------------------
+   2. Header + status line: quieter
+   -------------------------------------------------------------------------- */
+.app-header { padding: 8px 18px; margin-bottom: 8px; box-shadow: none; }
+.app-header h1 { font-size: 1.05rem; letter-spacing: 0.01em; }
+.app-header p { color: #94a3b8; }
+
+.status-line {
+  margin-bottom: 10px;
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  border-radius: 12px;
+}
+
+
+/* --------------------------------------------------------------------------
+   3. Top bar: grouped controls
+   -------------------------------------------------------------------------- */
+.controls {
+  gap: 10px 14px;
+  padding: 10px 14px;
+  margin-bottom: 8px;
+  box-shadow: none;
+}
+.controls .btn {
+  padding: 6px 14px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+/* wrapped version (Step 2) */
+.ctrl-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-inline-start: 14px;
+  border-inline-start: 1px solid var(--border);
+}
+.ctrl-group:first-child { padding-inline-start: 0; border-inline-start: 0; }
+
+/* unwrapped fallback: a thin divider before the first button of each group
+   (run + slider | reports | tools | speed). Stops matching once buttons are wrapped. */
+.controls > #reportBtn,
+.controls > #refreshBtn { position: relative; margin-inline-start: 14px; }
+.controls > #reportBtn::before,
+.controls > #refreshBtn::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -14px;
+  top: 12%;
+  bottom: 12%;
+  width: 1px;
+  background: var(--border-strong);
+}
+
+/* primary action keeps its colour, everything else becomes a calm outline button */
+.controls .btn-agent { box-shadow: 0 2px 10px rgba(124, 58, 237, 0.35); }
+
+.controls .btn-report {
+  background: rgba(2, 132, 199, 0.16);
+  color: #bae6fd;
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45);
+}
+.controls .btn-report:not(:disabled):hover { background: rgba(2, 132, 199, 0.32); }
+
+.controls .btn-primary,
+.controls .btn-secondary {
+  background: rgba(51, 65, 85, 0.55);
+  color: #e2e8f0;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+.controls .btn-primary:not(:disabled):hover,
+.controls .btn-secondary:not(:disabled):hover { background: rgba(71, 85, 105, 0.75); }
+
+.controls .btn-reset {
+  background: rgba(180, 83, 9, 0.16);
+  color: #fdba74;
+  box-shadow: inset 0 0 0 1px rgba(251, 146, 60, 0.45);
+}
+.controls .btn-reset:not(:disabled):hover { background: rgba(180, 83, 9, 0.34); }
+
+.controls .btn-speed {
+  background: rgba(51, 65, 85, 0.55);
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+.controls .btn-speed.active {
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.28), 0 0 10px rgba(245, 158, 11, 0.4);
+}
+
+/* slider block: lighter frame */
+.controls .init-count {
+  padding: 4px 12px;
+  gap: 10px;
+  background: rgba(124, 58, 237, 0.08);
+  border-color: rgba(167, 139, 250, 0.35);
+  border-radius: 12px;
+}
+/* slider track: wider for comfortable dragging (width only; desktop tiers in index.css set the per-breakpoint size) */
+.controls .init-slider-input { width: 170px; }
+
+
+/* --------------------------------------------------------------------------
+   4. Workspace: map stays the focal point, sidebars get room to breathe
+   -------------------------------------------------------------------------- */
+.main-grid { gap: var(--gap); }
+
+@media (min-width: 1500px) {
+  .main-grid { grid-template-columns: 300px minmax(0, 1fr) 330px; }
+}
+
+#map {
+  border-radius: 16px;
+  border-color: var(--border-strong);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.42);
+}
+
+/* ONE scrollbar per sidebar: inner lists grow, the column scrolls */
+.sidebar {
+  gap: var(--gap);
+  padding-inline-end: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+.sidebar::-webkit-scrollbar { width: 6px; }
+.sidebar::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 6px; }
+.sidebar::-webkit-scrollbar-track { background: transparent; }
+
+.sidebar .card { padding: 14px 16px; }
+.sidebar .card h2 { font-size: 0.95rem; margin-bottom: 10px; letter-spacing: 0.01em; }
+
+.board-list,
+.plan-lists { max-height: none; overflow: visible; padding-inline-end: 0; }
+
+
+/* --------------------------------------------------------------------------
+   5. Accordion
+   -------------------------------------------------------------------------- */
+.acc { position: relative; }
+
+/* when the whole card is the accordion the card padding moves inside */
+.card.acc { padding: 0; }
+.sidebar .card.acc { padding: 0; }
+.card.acc > h2,
+.sidebar .card.acc > h2 { margin: 0; }
+
+.acc-toggle {
+  all: unset;                                   /* reset the <button> completely */
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 13px 16px;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--accent);
+  cursor: pointer;
+  user-select: none;
+  border-radius: 16px;
+  transition: background 0.18s var(--ease), border-radius 0.18s var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+.acc-toggle:hover { background: var(--surface-hover); }
+.acc-toggle:focus-visible { outline: 2px solid #38bdf8; outline-offset: -2px; }
+
+/* chevron: ▸ when collapsed, rotates 90° to ▾ when open */
+.acc-toggle::before {
+  content: "\25B8";                              /* ▸ */
+  flex: none;
+  display: inline-block;
+  width: 1em;
+  text-align: center;
+  font-size: 0.95em;
+  line-height: 1;
+  color: #94a3b8;
+  transform: rotate(0deg);
+  transition: transform var(--acc-speed) var(--ease), color 0.18s var(--ease);
+}
+.acc.is-open > .acc-toggle::before,
+.acc.is-open > h2 > .acc-toggle::before,
+.acc-toggle[aria-expanded="true"]::before {
+  transform: rotate(90deg);                      /* ▾ */
+  color: var(--accent);
+}
+
+/* small badge/count beside the title (e.g. "9" incidents) */
+.acc-meta {
+  margin-inline-start: auto;
+  padding: 1px 9px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #cbd5e1;
+  background: rgba(148, 163, 184, 0.14);
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* smooth height animation without knowing the height (0fr -> 1fr) */
+.acc-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;                            /* collapsed content is not focusable / readable */
+  opacity: 0;
+  transition:
+    grid-template-rows var(--acc-speed) var(--ease),
+    opacity var(--acc-speed) var(--ease),
+    visibility 0s linear var(--acc-speed);       /* hide only after the close animation ends */
+}
+.acc.is-open > .acc-panel {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  opacity: 1;
+  transition:
+    grid-template-rows var(--acc-speed) var(--ease),
+    opacity var(--acc-speed) var(--ease),
+    visibility 0s;
+}
+.acc-inner {
+  min-height: 0;
+  overflow: hidden;                              /* clips content while the row is < 1fr */
+  padding: 0 16px;
+  transition: padding var(--acc-speed) var(--ease);
+}
+.acc.is-open > .acc-panel > .acc-inner { padding: 2px 16px 16px; }
+
+/* after the opening animation the clip is not needed (focus rings, tooltips, dropdowns) */
+.acc.is-open.acc-settled > .acc-panel > .acc-inner { overflow: visible; }
+
+/* nested accordion inside a card (legend / icon guide) */
+.acc-sub { border-top: 1px solid var(--border); margin-top: 4px; }
+.acc-sub > .acc-toggle,
+.acc-sub > h3 > .acc-toggle {
+  padding: 11px 2px;
+  font-size: 0.84rem;
+  color: #cbd5e1;
+  border-radius: 10px;
+}
+.acc-sub > .acc-inner,
+.acc-sub > .acc-panel > .acc-inner { padding-inline: 2px; }
+.acc-sub.is-open > .acc-panel > .acc-inner { padding: 2px 2px 6px; }
+
+/* --- default-collapsed secondary sections: quick-add block + legend guide --------
+   Any accordion without .is-open is collapsed, so the secondary blocks only need
+   to be rendered WITHOUT .is-open. The rules below just make them compact. */
+.urgent-card.acc:not(.is-open),
+.legend-card .acc-sub:not(.is-open) { background-clip: padding-box; }
+.urgent-card.acc:not(.is-open) > .acc-toggle,
+.urgent-card.acc:not(.is-open) > h2 > .acc-toggle { color: #fca5a5; }       /* red hint keeps the emergency action discoverable */
+.urgent-card.acc.is-open > .acc-toggle,
+.urgent-card.acc.is-open > h2 > .acc-toggle { color: #fca5a5; }
+
+/* chat card keeps filling the left column; collapsed it shrinks to its header */
+.chat-card.acc { display: flex; flex-direction: column; }
+.chat-card.acc.is-open { flex: 1 1 0; min-height: 0; }
+.chat-card.acc:not(.is-open) { flex: none; }
+.chat-card.acc.is-open > .acc-panel { flex: 1 1 0; min-height: 0; }
+.chat-card.acc.is-open > .acc-panel > .acc-inner { display: flex; flex-direction: column; min-height: 0; }
+.chat-card.acc.is-open.acc-settled > .acc-panel > .acc-inner { overflow: hidden; }   /* the chat log scrolls itself */
+
+@media (max-width: 1100px) {
+  .chat-card.acc.is-open { flex: none; }
+  .chat-card.acc.is-open > .acc-panel { flex: none; }
+}
+
+/* desktop: two open cards in one column must never clip the chat log or the input / Send bar.
+   Open cards keep their full content height (no shrink); the column itself scrolls, with a thin dark scrollbar.
+   Alone, the open chat card still grows to fill the column, so its look is unchanged. */
+@media (min-width: 1101px) {
+  .main-grid > .side-left,
+  .main-grid > .side-right {
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(100, 116, 139, 0.45) rgba(15, 23, 42, 0.35);
+  }
+  .main-grid > .sidebar::-webkit-scrollbar { width: 6px; }
+  .main-grid > .sidebar::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.45); border-radius: 6px; }
+  .main-grid > .sidebar::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.35); }
+
+  .sidebar .card.acc.is-open { flex-shrink: 0; }
+  .sidebar .chat-card.acc.is-open { flex: 1 0 auto; min-height: auto; }
+  .sidebar .chat-card.acc.is-open > .acc-panel { flex: 1 0 auto; min-height: auto; }
+  .sidebar .chat-card.acc.is-open > .acc-panel > .acc-inner { min-height: auto; }
+  .sidebar .chat-messages { flex: 1 1 180px; min-height: 180px; overflow-y: auto; overflow-x: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acc-toggle::before,
+  .acc-panel,
+  .acc-inner { transition: none !important; }
+}
+
+
+/* --------------------------------------------------------------------------
+   6. Cards and lists: spacious, calmer
+   -------------------------------------------------------------------------- */
+
+/* stat tiles */
+.stats { gap: 8px; margin-bottom: 12px; }
+.stat-box {
+  padding: 8px 4px;
+  background: var(--panel-soft);
+  border-color: var(--border);
+  border-radius: 10px;
+}
+.stat-box .num { font-size: 1.15rem; }
+.stat-box .lbl { font-size: 0.66rem; color: #94a3b8; }
+
+/* legend guide (inside its accordion) */
+.legend { gap: 14px; padding-top: 6px; }
+.lg-group h3 { font-size: 0.7rem; margin-bottom: 7px; color: #fdba74; opacity: 0.9; }
+.lg-group ul { gap: 9px 8px; }
+.lg-group li { font-size: 0.74rem; line-height: 1.35; }
+.lg-routes { padding-top: 10px; }
+
+/* incident board */
+.board-tabs { gap: 6px; margin-bottom: 12px; }
+.board-tab {
+  padding: 4px 11px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: rgba(51, 65, 85, 0.45);
+  border-color: var(--border);
+  color: #cbd5e1;
+}
+.board-tab.active { background: rgba(37, 99, 235, 0.85); border-color: rgba(96, 165, 250, 0.8); color: #fff; }
+
+.board-list { gap: 10px; }
+.board-row {
+  padding: 10px 12px;
+  font-size: 0.78rem;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.55);
+  border-color: var(--border);
+  transition: background 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+.board-row:hover { background: rgba(30, 41, 59, 0.85); }
+.br-top { gap: 8px; }
+.br-route { margin-top: 6px; }
+.br-text { margin-top: 5px; }
+
+/* plan card */
+.plan-head { margin-bottom: 12px; }
+.plan-counts { gap: 8px; margin: 12px 0; }
+.count-box { padding: 8px 4px; background: var(--panel-soft); border-color: var(--border); border-radius: 10px; }
+.count-box .num { font-size: 1.05rem; }
+.plan-lists { margin-top: 12px; font-size: 0.8rem; }
+.plan-lists h3 { margin: 12px 0 6px; }
+.plan-lists li { padding: 7px 0; border-bottom-color: var(--border); }
+.plan-lists li:last-child { border-bottom: 0; }
+.plan-qr { margin: 12px 0; }
+
+/* assistant chat */
+.chips { gap: 6px; margin-bottom: 12px; }
+.chip { padding: 5px 12px; background: rgba(51, 65, 85, 0.45); }
+.chip:hover { background: rgba(71, 85, 105, 0.75); }
+.chat-messages { padding: 12px; gap: 10px; margin-bottom: 12px; background: rgba(15, 23, 42, 0.6); border-radius: 12px; }
+.chat-msg { padding: 9px 12px; }
+.chat-input-row { gap: 8px; }
+
+/* quick-add (urgent) block */
+.urgent-card .muted { margin-bottom: 12px; line-height: 1.6; }
+.urgent-card .control-group { flex-direction: column; align-items: stretch; gap: 10px; }
+.urgent-card .control-group .btn { width: 100%; padding: 9px 14px; }
+.urgent-card .urgent-input { flex: none; width: 100%; }
+.urgent-card .check { margin-top: 2px; }
+
+/* "+10 Random Incidents": same readable teal, quieter frame */
+.control-group .btn-random {
+  border-width: 1px;
+  box-shadow: none;
+}
+.control-group .btn-random:not(:disabled):hover { box-shadow: 0 2px 10px rgba(94, 234, 212, 0.35); }
+.control-group .btn-random:disabled { border-width: 1px; }
+
+/* inputs: calmer idle state, clear focus */
+.input, .textarea {
+  background: rgba(15, 23, 42, 0.7);
+  border-color: var(--border-strong);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.input:focus, .textarea:focus { border-color: #38bdf8; outline-offset: 0; }
+
+
+/* --------------------------------------------------------------------------
+   7. Small screens
+   -------------------------------------------------------------------------- */
+@media (max-width: 1100px) {
+  .ctrl-group { padding-inline-start: 0; border-inline-start: 0; }
+  .controls > #reportBtn::before,
+  .controls > #refreshBtn::before { display: none; }
+  .controls > #reportBtn,
+  .controls > #refreshBtn { margin-inline-start: 0; }
+}
+
+/* --------------------------------------------------------------------------
+   8. Containment fix: nothing may be wider than its sidebar column
+   Root causes: grid/flex items default to min-width:auto, and .acc-panel's
+   implicit grid column is sized by its content (min-content), so long
+   unbroken text widened cards past the column edge.
+   -------------------------------------------------------------------------- */
+.main-grid > * { min-width: 0; }
+.main-grid { grid-template-columns: minmax(0, 300px) minmax(0, 1fr) minmax(0, 330px); }
+@media (max-width: 1499px) and (min-width: 1101px) {
+  .main-grid { grid-template-columns: minmax(0, 280px) minmax(0, 1fr) minmax(0, 300px); }
+}
+@media (max-width: 1100px) {
+  .main-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.sidebar {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+  direction: ltr;
+}
+.sidebar > * { min-width: 0; max-width: 100%; }
+
+.sidebar .card,
+.sidebar .acc,
+.sidebar .acc-panel,
+.sidebar .acc-inner {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.acc-panel { grid-template-columns: minmax(0, 1fr); }          /* stop content from sizing the column */
+.sidebar .acc-inner { overflow-x: hidden; }
+.sidebar .acc.is-open.acc-settled > .acc-panel > .acc-inner { overflow-x: clip; }  /* keep focus rings vertically */
+
+/* filter tabs: wrap instead of overflowing */
+.board-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;                                  /* LTR: starts at the left edge */
+  min-width: 0;
+  max-width: 100%;
+}
+.board-tab { flex: 0 1 auto; max-width: 100%; white-space: nowrap; }
+
+/* incident list + cards */
+.board-list { min-width: 0; max-width: 100%; overflow-x: hidden; }
+.board-row {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  direction: ltr;
+  text-align: start;
+}
+.board-row * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.br-top { display: flex; flex-wrap: wrap; align-items: center; }
+.br-route,
+.br-text,
+.board-row p,
+.board-row span,
+.board-row div {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  text-overflow: clip;
+}
+.br-text { unicode-bidi: plaintext; }                           /* Swahili/English (or any stray right-to-left) text keeps its own direction inside the card */
+
+/* same safety net for the other sidebar blocks (plan, chat, legend) */
+.plan-lists li,
+.plan-card .acc-inner,
+.chat-msg,
+.legend li,
+.urgent-card .muted {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  min-width: 0;
+}
+.chat-messages, .plan-lists { max-width: 100%; overflow-x: hidden; }
+.sidebar .input, .sidebar .urgent-input { min-width: 0; max-width: 100%; }
+
+/* --------------------------------------------------------------------------
+   9. True ~110% UI scale at the browser's default 100% zoom
+   Sections 1-8 keep their original (100%) sizes; this block alone makes every
+   non-map part of the page render 1.1x larger, exactly like browser zoom 110%:
+   text, buttons, cards, padding, borders and gaps all scale together, including
+   anything written in px in base.css / index.css.
+
+   How: the standard CSS `zoom` property, applied to the header, top bar, status
+   line, both sidebars and the report. It is deliberately NOT applied to #map or
+   to a common ancestor of #map: Leaflet reads pointer positions and tile/marker
+   offsets from the DOM, and a zoomed ancestor can skew them. The map therefore
+   stays at 1:1, so clicks, markers, routes and bounds stay aligned.
+
+   Retune the whole page by changing --ui-scale (e.g. 1.05 or 1.15).
+   -------------------------------------------------------------------------- */
+:root { --ui-scale: 1.1; }
+
+.app-header,
+.controls,
+.status-line,
+.sidebar,
+.report { zoom: var(--ui-scale); }
+
+/* Side columns grow with the scale so cards keep the same proportions
+   (a zoomed card in an unscaled column would otherwise get fewer characters per line). */
+.main-grid {
+  grid-template-columns: minmax(0, calc(270px * var(--ui-scale))) minmax(0, 1fr) minmax(0, calc(290px * var(--ui-scale)));
+}
+@media (min-width: 1500px) {
+  .main-grid {
+    grid-template-columns: minmax(0, calc(300px * var(--ui-scale))) minmax(0, 1fr) minmax(0, calc(330px * var(--ui-scale)));
+  }
+}
+@media (max-width: 1100px) {
+  .main-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* The map defines the row height; sidebars fill it and scroll inside it.
+   Any px/vh max-height from base.css would be multiplied by the zoom, so the
+   sidebar takes its height from the grid row instead (height 0 + min-height 100%). */
+.sidebar { height: 0; min-height: 100%; max-height: none; overflow-y: auto; overflow-x: hidden; }
+@media (max-width: 1100px) {
+  .sidebar { height: auto; min-height: 0; overflow: visible; }
+}
+
+/* Browsers without CSS zoom (Firefox before 126): fall back to a 110% root size,
+   which scales everything written in rem (partial, but never broken). */
+@supports not (zoom: 1) {
+  .app-header, .controls, .status-line, .sidebar, .report { zoom: normal; }
+  html { font-size: calc(100% * var(--ui-scale)); }
+}
+
+/* print stays exactly as before: only the report is printed */
+@media print {
+  .acc-toggle::before { display: none; }
+}

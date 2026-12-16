@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+requests
+pydantic
+python-dotenv
+qrcode[pil]
+langgraph
+langchain-google-genai>=4.5.4

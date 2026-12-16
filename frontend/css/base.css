@@ -1,0 +1,352 @@
+/* Shared look for index.html and approval.html (English / LTR build): colours, page background,
+   panels, buttons, badges, ESI colours. Page-specific rules live in
+   index.css and approval.css. */
+
+:root {
+  --bg: #0f172a;
+  --panel: rgba(15, 23, 42, 0.82);
+  --panel-soft: rgba(22, 32, 51, 0.9);
+  --text: #f8fafc;
+  --muted: #cbd5e1;
+  --border: rgba(148, 163, 184, 0.28);
+  --accent: #fdba74;
+
+  --blue: #2563eb;
+  --blue-hover: #1d4ed8;
+  --violet: #7c3aed;
+  --violet-hover: #6d28d9;
+  --red: #dc2626;
+  --red-hover: #b91c1c;
+  --green: #16a34a;
+  --green-hover: #15803d;
+  --amber: #b45309;
+  --amber-hover: #92400e;
+  --slate: #334155;
+  --slate-hover: #475569;
+
+  /* ESI colours: the number is always printed too, so colour is never the only cue */
+  --esi-1: #dc2626;
+  --esi-2: #ea580c;
+  --esi-3: #ca8a04;
+  --esi-4: #16a34a;
+  --esi-5: #2563eb;
+
+  --unit-free: #f97316;
+  --unit-busy: #64748b;
+  --hospital-icu: #ef4444;
+  --hospital-plain: #38bdf8;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+[hidden] { display: none !important; }
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(rgba(10, 16, 32, 0.54), rgba(10, 16, 32, 0.72)),
+    url("../bg.webp");
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
+  color: var(--text);
+  line-height: 1.55;
+  padding: 16px;
+  min-height: 100vh;
+}
+
+/* fixed backgrounds are slow or ignored on phones, so only use them on desktops */
+@media (min-width: 900px) {
+  body { background-attachment: fixed; }
+}
+
+.wrap { max-width: 1380px; margin: 0 auto; }
+.wrap.narrow { max-width: 1120px; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---- glass panels ---- */
+.panel {
+  background: var(--panel);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  margin-bottom: 12px;
+}
+.app-header h1 { font-size: 1.16rem; }
+.app-header p { font-size: 0.84rem; color: var(--muted); }
+
+.card { padding: 14px; margin-bottom: 14px; }
+.card h2 { font-size: 0.98rem; margin-bottom: 10px; color: var(--accent); }
+
+.muted { color: var(--muted); font-size: 0.85rem; }
+.ltr { direction: ltr; unicode-bidi: embed; }
+
+/* ---- form controls ---- */
+.input, .textarea {
+  background: rgba(15, 23, 42, 0.92);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 0.85rem;
+}
+.textarea { width: 100%; resize: vertical; }
+.input:focus, .textarea:focus, .btn:focus-visible, .chip:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+/* ---- buttons ---- */
+.btn {
+  border: none;
+  border-radius: 9px;
+  padding: 8px 13px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  color: #fff;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btn-primary { background: var(--blue); }
+.btn-primary:not(:disabled):hover { background: var(--blue-hover); }
+.btn-agent { background: var(--violet); }
+.btn-agent:not(:disabled):hover { background: var(--violet-hover); }
+.btn-urgent, .btn-reject { background: var(--red); }
+.btn-urgent:not(:disabled):hover, .btn-reject:not(:disabled):hover { background: var(--red-hover); }
+.btn-approve { background: var(--green); }
+.btn-approve:not(:disabled):hover { background: var(--green-hover); }
+.btn-reset { background: var(--amber); }
+.btn-reset:not(:disabled):hover { background: var(--amber-hover); }
+.btn-report { background: #0284c7; }
+.btn-report:not(:disabled):hover { background: #0369a1; }
+.btn-secondary { background: var(--slate); }
+.btn-secondary:not(:disabled):hover { background: var(--slate-hover); }
+.btn-block { width: 100%; }
+
+/* ---- plan status badge ---- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: rgba(234, 179, 8, 0.2);
+  color: #fde047;
+  border: 1px solid rgba(234, 179, 8, 0.45);
+}
+.badge.approved { background: rgba(22, 163, 74, 0.24); color: #86efac; border-color: rgba(22, 163, 74, 0.5); }
+.badge.rejected { background: rgba(220, 38, 38, 0.24); color: #fca5a5; border-color: rgba(220, 38, 38, 0.5); }
+
+/* ---- ESI tags ---- */
+.esi-tag {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 1px 8px;
+  border-radius: 6px;
+  color: #fff;
+  white-space: nowrap;
+  background: var(--slate);
+}
+.esi-tag.esi-1 { background: var(--esi-1); }
+.esi-tag.esi-2 { background: var(--esi-2); }
+.esi-tag.esi-3 { background: var(--esi-3); }
+.esi-tag.esi-4 { background: var(--esi-4); }
+.esi-tag.esi-5 { background: var(--esi-5); }
+
+.icu-tag {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: rgba(239, 68, 68, 0.22);
+  color: #fecaca;
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  white-space: nowrap;
+}
+
+/* ---- messages ---- */
+.banner, .status-line {
+  font-size: 0.85rem;
+  border-radius: 10px;
+  padding: 9px 12px;
+  background: var(--panel-soft);
+  border: 1px solid var(--border);
+  color: #e2e8f0;
+}
+.banner { margin-bottom: 12px; }
+.banner.ok, .status-line.ok { background: rgba(22, 163, 74, 0.22); border-color: rgba(22, 163, 74, 0.45); color: #bbf7d0; }
+.banner.err, .status-line.err { background: rgba(220, 38, 38, 0.22); border-color: rgba(220, 38, 38, 0.45); color: #fecaca; }
+.banner.warn, .status-line.warn { background: rgba(234, 179, 8, 0.18); border-color: rgba(234, 179, 8, 0.45); color: #fde68a; }
+
+
+/* --------------------------------------------------------------------------
+   Alternative-plan note (.replan-note): used by approval.html and the index.html plan card.
+   Collapsed = one ~56px header bar; the change list opens in a bounded drawer.
+   Markup comes from VK.replanNoteHtml (js/common.js).
+   -------------------------------------------------------------------------- */
+.replan-note {
+  margin: 10px 0;
+  border-radius: 12px;
+  border: 1px solid rgba(234, 179, 8, 0.5);
+  background: rgba(234, 179, 8, 0.14);
+  color: #fde68a;
+  overflow: hidden;
+}
+.replan-toggle {
+  all: unset;                                  /* reset the <button>, like .acc-toggle */
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 56px;                                /* stays one row: 52-60px on desktop and 360-430px phones */
+  padding: 0 12px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.18s ease;
+}
+.replan-toggle:hover { background: rgba(234, 179, 8, 0.1); }
+.replan-toggle:focus-visible { outline: 2px solid #38bdf8; outline-offset: -2px; }
+
+.replan-icon { flex: none; color: #facc15; }
+.replan-head {
+  flex: 1 1 auto;
+  min-width: 0;                                /* lets the text truncate instead of wrapping */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.replan-title,
+.replan-transition {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.replan-title { font-size: 0.85rem; font-weight: 700; line-height: 1.3; color: #fde68a; }
+.replan-transition { font-size: 0.7rem; font-weight: 400; line-height: 1.3; color: var(--muted); }
+
+.replan-count {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(234, 179, 8, 0.22);
+  border: 1px solid rgba(234, 179, 8, 0.45);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.replan-chevron {
+  flex: none;
+  color: #94a3b8;
+  transform: rotate(0deg);
+  transition: transform 0.22s ease, color 0.18s ease;
+}
+.replan-note.is-open .replan-chevron { transform: rotate(180deg); color: #fde68a; }
+
+/* drawer: grid-template-rows 0fr -> 1fr animates the height without measuring it */
+.replan-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;                          /* collapsed content is not focusable or read out */
+  transition: grid-template-rows 0.22s ease, visibility 0s linear 0.22s;
+}
+.replan-note.is-open .replan-body {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition: grid-template-rows 0.22s ease, visibility 0s;
+}
+.replan-body-inner { min-height: 0; overflow: hidden; }
+.replan-note.is-open .replan-body-inner { border-top: 1px solid rgba(234, 179, 8, 0.3); }
+
+.replan-desc { padding: 8px 12px 0; font-size: 0.78rem; font-weight: 600; line-height: 1.55; color: #fde68a; }
+
+.replan-changes {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0 12px 8px;
+  max-height: 220px;                           /* 18-30 changes scroll here, not the page */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: 0.74rem;
+  font-weight: 400;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(234, 179, 8, 0.5) transparent;
+}
+.replan-changes::-webkit-scrollbar { width: 6px; }
+.replan-changes::-webkit-scrollbar-track { background: transparent; }
+.replan-changes::-webkit-scrollbar-thumb { background: rgba(234, 179, 8, 0.45); border-radius: 999px; }
+.replan-changes::-webkit-scrollbar-thumb:hover { background: rgba(234, 179, 8, 0.7); }
+.replan-changes:empty { display: none; }
+.replan-changes li {
+  padding: 5px 0;
+  border-top: 1px dashed rgba(234, 179, 8, 0.3);
+  color: #e2e8f0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.replan-changes li:first-child { border-top: 0; }
+.replan-tag {
+  display: inline-block;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(148, 163, 184, 0.14);
+  color: #cbd5e1;
+  font-size: 0.66rem;
+  line-height: 1.6;
+  white-space: nowrap;
+  vertical-align: baseline;
+}
+.replan-tag-both { background: rgba(234, 179, 8, 0.16); border-color: rgba(234, 179, 8, 0.4); color: #fde68a; }
+.replan-tag-hospital { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.4); color: #bae6fd; }
+.replan-tag-unit { background: rgba(167, 139, 250, 0.14); border-color: rgba(167, 139, 250, 0.4); color: #ddd6fe; }
+
+/* index.html scales the sidebar with CSS zoom (--ui-scale, ui-refresh.css): divide it out so the bar still renders 56px
+   and the drawer 220px. Browsers without zoom scale the root font size instead, so they keep the plain px values. */
+.sidebar .replan-toggle { height: calc(56px / var(--ui-scale, 1)); }
+.sidebar .replan-changes { max-height: calc(220px / var(--ui-scale, 1)); }
+@supports not (zoom: 1) {
+  .sidebar .replan-toggle { height: 56px; }
+  .sidebar .replan-changes { max-height: 220px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .replan-chevron, .replan-body, .replan-note.is-open .replan-body { transition: none; }
+}

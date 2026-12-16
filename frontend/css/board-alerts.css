@@ -1,0 +1,513 @@
+/* board-alerts.css — additive (English / LTR build). Security-alerts block + deferral-reason line + map emergency HUD.
+   Load AFTER ui-refresh.css. Deleting the <link> restores the previous look. */
+
+/* ==================================================================
+   1. Sidebar Security Alerts & Deferral Reason (Original Stable Block)
+   ================================================================== */
+
+.board-alerts {
+  --ba-crit: #ff6b6b;
+  --ba-crit-bg: rgba(255, 107, 107, 0.12);
+  --ba-warn: #f5b942;
+  --ba-warn-bg: rgba(245, 185, 66, 0.12);
+  --ba-ok: #4cc38a;
+  flex: 0 0 auto;
+  margin: 0 0 8px;
+}
+
+.board-alerts .ba-box {
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-inline-start: 3px solid var(--ba-warn);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  padding: 6px 8px;
+}
+.board-alerts .ba-box.has-critical { border-inline-start-color: var(--ba-crit); background: var(--ba-crit-bg); }
+.board-alerts .ba-box.ba-clear { border-inline-start-color: var(--ba-ok); }
+
+.ba-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.ba-title { font-size: 0.85rem; font-weight: 700; letter-spacing: 0; }
+.ba-count {
+  min-width: 20px; padding: 0 6px; border-radius: 999px; text-align: center;
+  font-size: 0.72rem; font-weight: 700; line-height: 20px;
+  background: var(--ba-warn-bg); color: var(--ba-warn);
+}
+.ba-count.is-critical { background: var(--ba-crit-bg); color: var(--ba-crit); }
+
+.ba-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.ba-item {
+  display: flex; align-items: flex-start; gap: 6px;
+  padding: 4px 6px; border-radius: 6px; font-size: 0.78rem; line-height: 1.5;
+}
+.ba-item.ba-critical { background: var(--ba-crit-bg); }
+.ba-item.ba-warn { background: var(--ba-warn-bg); }
+.ba-badge {
+  flex: 0 0 auto; padding: 0 6px; border-radius: 4px;
+  font-size: 0.68rem; font-weight: 700; line-height: 18px; color: #1a1a1a;
+}
+.ba-critical .ba-badge { background: var(--ba-crit); }
+.ba-warn .ba-badge { background: var(--ba-warn); }
+.ba-text { min-width: 0; overflow-wrap: anywhere; }
+.ba-ok { font-size: 0.78rem; color: var(--ba-ok); }
+
+/* Deferral reason shown on every deferred row */
+.board-row .br-reason {
+  margin-top: 4px; padding: 3px 6px; border-radius: 6px;
+  border-inline-start: 2px solid #f5b942;
+  background: rgba(245, 185, 66, 0.10);
+  font-size: 0.75rem; line-height: 1.5; overflow-wrap: anywhere;
+}
+.board-row .br-reason-lbl { font-weight: 700; color: #f5b942; }
+.board-row .br-reason.is-derived .br-reason-txt { font-style: italic; }
+.board-row .br-reason-tag { opacity: 0.7; }
+
+.board-alerts:empty { display: none; }
+
+/* ==================================================================
+   2. Subtle Red Screen-Edge Vignette (Critical Danger Only)
+   ================================================================== */
+
+.screen-emg-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow:
+    inset 0 0 55px rgba(239, 68, 68, 0.30),
+    inset 0 0 120px rgba(220, 38, 38, 0.14);
+  transition: opacity 0.45s ease;
+}
+.screen-emg-vignette.is-active {
+  opacity: 1;
+  animation: vk-screen-danger-breathe 2.6s ease-in-out infinite;
+}
+
+@keyframes vk-screen-danger-breathe {
+  0%, 100% { opacity: 0.58; }
+  50% { opacity: 1; }
+}
+
+/* ==================================================================
+   3. Top-Right On-Map Emergency HUD (Lightweight & Uncluttered)
+   ================================================================== */
+
+.map-emg-hud {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 12px;                      /* top-right corner of the (always LTR) map */
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;                       /* bell and drawer share the right edge */
+  max-width: calc(100% - 64px);
+  pointer-events: none;
+  font-family: inherit;
+}
+.map-emg-hud[hidden],
+.map-emg-toast[hidden],
+.map-emg-badge[hidden] {
+  display: none !important;
+}
+
+.map-emg-bar {
+  display: flex;
+  flex-direction: row-reverse;                 /* bell stays at the right edge; the toast opens to its left */
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  pointer-events: auto;
+}
+
+/* Compact emergency bell pill button */
+.map-emg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(13, 20, 36, 0.88);
+  color: #f1f5f9;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.40);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  flex: 0 0 auto;
+  transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+.map-emg-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+.map-emg-btn:active {
+  transform: translateY(0);
+}
+
+.map-emg-bell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: top center;
+  flex: 0 0 auto;
+}
+
+.map-emg-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+}
+
+/* State: Calm */
+.map-emg-btn.is-calm {
+  border-color: rgba(76, 195, 138, 0.35);
+}
+.map-emg-btn.is-calm .map-emg-bell {
+  color: #4cc38a;
+}
+
+/* State: Warning */
+.map-emg-btn.is-warn {
+  border-color: rgba(245, 185, 66, 0.72);
+  background: rgba(34, 25, 11, 0.92);
+  color: #fef3c7;
+}
+.map-emg-btn.is-warn .map-emg-bell {
+  color: #f5b942;
+}
+.map-emg-btn.is-warn .map-emg-badge {
+  background: #f5b942;
+  color: #18181b;
+}
+
+/* State: Critical Danger */
+.map-emg-btn.is-danger {
+  border-color: rgba(255, 92, 92, 0.92);
+  background: rgba(54, 13, 19, 0.94);
+  color: #ffe4e6;
+  animation: vk-emg-btn-pulse 2s infinite ease-in-out;
+}
+.map-emg-btn.is-danger .map-emg-bell {
+  color: #ff6b6b;
+  animation: vk-bell-ring 2.4s infinite ease-in-out;
+}
+.map-emg-btn.is-danger .map-emg-badge {
+  background: #ff5c5c;
+  color: #ffffff;
+}
+
+@keyframes vk-emg-btn-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 92, 92, 0.48), 0 4px 14px rgba(0, 0, 0, 0.45); }
+  50% { box-shadow: 0 0 0 6px rgba(255, 92, 92, 0), 0 4px 18px rgba(255, 70, 70, 0.30); }
+}
+
+@keyframes vk-bell-ring {
+  0%, 70%, 100% { transform: rotate(0deg); }
+  75% { transform: rotate(-14deg); }
+  80% { transform: rotate(14deg); }
+  85% { transform: rotate(-10deg); }
+  90% { transform: rotate(10deg); }
+  95% { transform: rotate(-4deg); }
+}
+
+/* ==================================================================
+   4. Incoming Pop-Up Toast Pill (Clean, Compact, Non-Intrusive)
+   ================================================================== */
+
+.map-emg-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  max-width: min(270px, calc(100vw - 220px));
+  padding-inline: 8px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(245, 185, 66, 0.65);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  animation: vk-toast-slide-in 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.map-emg-toast.is-danger {
+  border-color: rgba(255, 92, 92, 0.88);
+  background: rgba(45, 13, 18, 0.95);
+}
+
+.map-emg-toast-body {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+  text-align: start;
+}
+
+.map-emg-toast-tag {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 800;
+  background: #f5b942;
+  color: #18181b;
+}
+.map-emg-toast.is-danger .map-emg-toast-tag {
+  background: #ff5c5c;
+  color: #ffffff;
+}
+
+.map-emg-toast-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-emg-toast-close {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.map-emg-toast-close:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+@keyframes vk-toast-slide-in {
+  from { opacity: 0; transform: translateX(10px) scale(0.96); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+/* ==================================================================
+   5. WhatsApp-Style Slide-Down Notification Drawer
+   ================================================================== */
+
+.map-emg-drawer {
+  width: min(310px, calc(100vw - 56px));
+  border-radius: 14px;
+  background: rgba(13, 20, 36, 0.94);
+  color: #f1f5f9;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+
+  /* Collapsed by default (slides down smoothly on bell click) */
+  max-height: 0;
+  margin-top: 0;
+  padding: 0 11px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  overflow: hidden;
+  transform: translateY(-8px) scale(0.98);
+  transform-origin: top right;
+  transition:
+    max-height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    margin-top 0.24s ease,
+    padding 0.24s ease,
+    opacity 0.20s ease,
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0.24s;
+}
+
+.map-emg-drawer.is-open,
+.map-emg-drawer[aria-hidden="false"] {
+  max-height: 340px;
+  margin-top: 8px;
+  padding: 10px 11px;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.map-emg-drawer.is-warn {
+  border-color: rgba(245, 185, 66, 0.55);
+}
+.map-emg-drawer.is-danger {
+  border-color: rgba(255, 92, 92, 0.78);
+  box-shadow: 0 14px 34px rgba(255, 60, 60, 0.22), 0 8px 24px rgba(0, 0, 0, 0.62);
+}
+.map-emg-drawer.is-calm {
+  border-color: rgba(76, 195, 138, 0.42);
+}
+
+.map-emg-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.map-emg-drawer-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.map-emg-drawer-tag {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  background: #4cc38a;
+  color: #0f172a;
+}
+.map-emg-drawer.is-warn .map-emg-drawer-tag {
+  background: #f5b942;
+  color: #18181b;
+}
+.map-emg-drawer.is-danger .map-emg-drawer-tag {
+  background: #ff5c5c;
+  color: #ffffff;
+}
+
+.map-emg-drawer-title {
+  font-size: 0.80rem;
+  font-weight: 700;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.map-emg-drawer-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.map-emg-icon-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: #cbd5e1;
+  font-size: 0.78rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.map-emg-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+}
+.map-emg-icon-btn[aria-pressed="true"] {
+  opacity: 0.55;
+}
+
+.map-emg-hint {
+  font-size: 0.73rem;
+  color: #94a3b8;
+  margin-bottom: 7px;
+  line-height: 1.45;
+}
+
+/* WhatsApp-style stacked notification bubbles */
+.map-emg-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+  max-height: 175px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+.map-emg-list::-webkit-scrollbar {
+  width: 4px;
+}
+.map-emg-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+}
+
+.map-emg-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: #f1f5f9;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-inline-start: 3px solid #f5b942;
+}
+.map-emg-list li.is-critical {
+  background: rgba(255, 92, 92, 0.13);
+  border-color: rgba(255, 92, 92, 0.25);
+  border-inline-start-color: #ff5c5c;
+}
+.map-emg-list li.is-calm {
+  border-inline-start-color: #4cc38a;
+  color: #a7f3d0;
+}
+
+.map-emg-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  font-size: 0.71rem;
+  color: #94a3b8;
+}
+.map-emg-stats b {
+  color: #f8fafc;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-emg-vignette.is-active,
+  .map-emg-btn.is-danger,
+  .map-emg-btn.is-danger .map-emg-bell,
+  .map-emg-toast {
+    animation: none;
+  }
+  .map-emg-drawer {
+    transition: none;
+  }
+}

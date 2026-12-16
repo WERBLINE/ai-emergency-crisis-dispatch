@@ -1,0 +1,130 @@
+/* approval.html only (shared styles are in base.css). English / LTR build. */
+
+.header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+.approval-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 0.9fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.plan-id { font-size: 0.78rem; font-weight: 400; color: var(--muted); margin-inline-start: 8px; }
+
+.summary-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 8px; }
+.summary-box {
+  background: var(--panel-soft);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px;
+  text-align: center;
+}
+.summary-box .num { font-size: 1.25rem; font-weight: 800; }
+.summary-box .lbl { font-size: 0.74rem; color: var(--muted); }
+
+.warn-card { border-color: rgba(220, 38, 38, 0.6); }
+.warn-card h2 { color: #fca5a5; }
+.warn-card li { margin-inline-start: 18px; margin-bottom: 4px; font-size: 0.88rem; }
+
+.item {
+  background: var(--panel-soft);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 13px;
+  margin-bottom: 10px;
+}
+.item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-weight: 700;
+  font-size: 0.93rem;
+}
+.item-tags { display: flex; gap: 6px; align-items: center; }
+.item .report-text {
+  font-size: 0.88rem;
+  margin-bottom: 6px;
+  padding-inline-start: 8px;
+  border-inline-start: 3px solid var(--border);
+  text-align: start;     /* the page is LTR; reports are written in English / Swahili */
+  unicode-bidi: plaintext;
+}
+.item .line { font-size: 0.85rem; color: var(--muted); text-align: start; }
+.item .line strong { color: var(--text); }
+/* Dynamic values (hospital names, ETAs, reasons) are wrapped in <bdi> so mixed-script text cannot reorder the line. */
+.item .line bdi { unicode-bidi: isolate; }
+.item.preempting { border-color: rgba(234, 88, 12, 0.7); }
+.note-preempt { margin-top: 6px; font-size: 0.82rem; color: #fdba74; }
+
+.qr-box { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.qr-frame {
+  background: #fff;
+  padding: 10px;
+  border-radius: 12px;
+  width: 190px;
+  height: 190px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.link-box {
+  width: 100%;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.76rem;
+  color: #e2e8f0;
+  word-break: break-all;
+  text-align: start;
+}
+
+.note-details { margin-bottom: 10px; font-size: 0.85rem; color: var(--muted); }
+.note-details summary { cursor: pointer; padding: 2px 0; }
+.note-details .textarea { margin-top: 6px; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.actions .btn { padding: 12px 10px; font-size: 0.92rem; }
+#decisionHint { margin-top: 8px; }
+
+@media (max-width: 860px) {
+  .approval-grid { grid-template-columns: 1fr; }
+  .summary-grid { grid-template-columns: repeat(2, 1fr); }
+  .summary-box:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  /* Keep the decision buttons reachable while scrolling a long plan on a phone, but small.
+     "display: contents" makes the whole grid the sticky container. */
+  aside { display: contents; }
+  .decision-card { position: sticky; bottom: 8px; z-index: 5; padding: 10px; box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.45); }
+  .decision-card h2, #decisionHint { display: none; }
+  .actions .btn { padding: 10px 6px; font-size: 0.85rem; }
+}
+
+/* Alternative plan after a rejection */
+.alt-card { display: flex; flex-direction: column; gap: 10px; font-weight: 700; text-align: start; }
+/* The alternative-plan note itself (.replan-note) is shared with index.html: see base.css */
+.approval-grid > main, .approval-grid > aside { min-width: 0; }   /* a grid track must not grow to the note's non-wrapping title */
+.replan-slot { margin-bottom: 16px; min-width: 0; }
+.replan-slot .replan-note { margin: 0; }
+
+.alt-card[hidden], .replan-slot[hidden] { display: none; }
+
+/* NONE badge: a prank / non-medical call has no ESI level, so it never gets an ESI colour. */
+.none-tag {
+  display: inline-block;
+  box-sizing: border-box;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+/* Third list: rejected prank / non-medical calls */
+.item.filtered-item { border-color: rgba(203, 213, 225, 0.45); }
+.item .item-id { color: var(--muted); font-weight: 400; font-size: 0.8rem; margin-inline-start: 6px; }

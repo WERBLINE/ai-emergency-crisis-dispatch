@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vanguard Knights — Emergency Medical Dispatch Command (Nairobi Sector)</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=20261215-en1" />
+  <link rel="stylesheet" href="css/base.css?v=20261215-en1" />
+  <link rel="stylesheet" href="css/index.css?v=20261215-en4" />
+  <!-- Additive refresh: must stay AFTER index.css. Removing this line restores the old look. -->
+  <link rel="stylesheet" href="css/ui-refresh.css?v=20261215-en4" />
+  <!-- Additive: security-alerts block + deferral-reason line + map emergency HUD. Keep it LAST. -->
+  <link rel="stylesheet" href="css/board-alerts.css?v=20261215-en1" />
+</head>
+<body>
+  <!-- Subtle red screen-edge emergency glow (pointer-events: none; activated only in critical danger) -->
+  <div id="screenEmergencyVignette" class="screen-emg-vignette" aria-hidden="true"></div>
+
+  <div class="wrap">
+    <header class="panel app-header">
+      <div>
+        <h1><bdi>Vanguard Knights</bdi> — Emergency Medical Dispatch Command (Nairobi Sector)</h1>
+        <p>Ambulance units, receiving hospitals, live OSRM road routing, and the agent's dispatch plan awaiting human approval</p>
+      </div>
+    </header>
+
+    <div class="panel controls">
+      <button id="runBtn" type="button" class="btn btn-agent">Dispatch Agent (1)</button>
+      <!-- Size of the next run (1-30). Sits next to Dispatch Agent because it decides what the button sends. It is never saved
+           anywhere: the page always starts at 1 and so does every Reset. The slider (and its 1 / 30 end labels) keeps an explicit
+           dir="ltr": dragging RIGHT always raises the number and LEFT lowers it. index.js owns the live number and the Dispatch
+           Agent label. -->
+      <div class="init-count" role="group" aria-labelledby="initialCountLabel"
+           title="Initial incident count (1–30): generated live by Gemini across ESI levels 1 to 5 and used immediately by the “Dispatch Agent” button">
+        <span id="initialCountLabel" class="init-count-label">Generate Incidents</span>
+        <div class="init-slider" dir="ltr">
+          <span class="init-slider-end" aria-hidden="true">1</span>
+          <input id="initialCountSlider" class="init-slider-input" type="range" min="1" max="30" step="1" value="1" dir="ltr" autocomplete="off"
+                 aria-labelledby="initialCountLabel" aria-valuetext="1 incident" />
+          <span class="init-slider-end" aria-hidden="true">30</span>
+        </div>
+        <output id="initialCountValue" class="init-count-value" for="initialCountSlider" aria-hidden="true">1</output>
+      </div>
+      <button id="reportBtn" type="button" class="btn btn-report">After-Action Report</button>
+      <!-- Opens the full analytics page (Manual vs. Smart Dispatch + time-series) in the SAME tab: index.js sets window.location.href. -->
+      <button id="analyticsLink" type="button" class="btn btn-report" data-nav="analytics.html">📈 Comparative Analytics</button>
+      <button id="refreshBtn" type="button" class="btn btn-primary">Refresh</button>
+      <button id="testRouteBtn" type="button" class="btn btn-secondary">OSRM Route Test</button>
+      <button id="resetBtn" type="button" class="btn btn-reset">Reset</button>
+      <!-- Playback speed of the ambulance simulation: 1x real time <-> 6x demo. Label is set by index.js. -->
+      <button id="speedBtn" type="button" class="btn btn-speed" aria-pressed="false"
+              title="Toggle simulation speed between real time (1x) and fast demo (6x) without restarting unit movement">⏱ Speed: 1x</button>
+    </div>
+
+    <div id="statusLine" class="status-line" role="status" aria-live="polite">Loading data…</div>
+
+    <!-- Command center, left to right: .side-right (fleet / plan / incident board) | map | .side-left (copilot / urgent surge). Class names are JS hooks and are unchanged. -->
+    <div class="main-grid">
+      <aside class="sidebar side-right">
+        <!-- Stats stay always visible; only the icon guide below is a collapsed nested accordion. -->
+        <section class="panel card legend-card">
+          <h2>Fleet &amp; Clinical Legend</h2>
+          <div class="stats">
+            <div class="stat-box"><div id="availCount" class="num">0</div><div class="lbl">Units Available</div></div>
+            <div class="stat-box stat-returning" title="Units driving back to base after patient handover (RETURNING) — still available for tasking"><div id="returningCount" class="num">0</div><div class="lbl">Returning to Base</div></div>
+            <div class="stat-box"><div id="busyCount" class="num">0</div><div class="lbl">Units Busy</div></div>
+            <div class="stat-box"><div id="icuBedCount" class="num">0</div><div class="lbl">ICU Beds Available</div></div>
+            <div class="stat-box"><div id="hospitalCount" class="num">0</div><div class="lbl">Facilities</div></div>
+          </div>
+
+          <!-- Legend guide: nested accordion, COLLAPSED by default (no .is-open). -->
+          <div class="acc acc-sub">
+            <h3><button type="button" class="acc-toggle" aria-expanded="false" aria-controls="legendGuidePanel">Symbol &amp; Colour Guide</button></h3>
+            <div class="acc-panel" id="legendGuidePanel">
+              <div class="acc-inner">
+                <!-- Icons are injected by index.js from the same builders the map uses (data-icon). -->
+                <div class="legend">
+                  <section class="lg-group">
+                    <h3>Hospitals</h3>
+                    <ul>
+                      <li><span class="lg-ico pill" data-icon="hosp-icu"></span><span>ICU-capable hospital (<bdi>ICU</bdi>)<small>Number = ICU beds available</small></span></li>
+                      <li><span class="lg-ico pill" data-icon="hosp-plain"></span><span>Facility without ICU (<bdi>L4</bdi>)<small>L = facility level</small></span></li>
+                    </ul>
+                  </section>
+                  <section class="lg-group">
+                    <h3>Ambulance Units</h3>
+                    <ul class="cols-2">
+                      <li><span class="lg-ico sq" data-icon="amb-free"></span><span>Available (<bdi>AVAILABLE</bdi>)</span></li>
+                      <li><span class="lg-ico sq" data-icon="amb-busy"></span><span>Busy (<bdi>BUSY</bdi>)</span></li>
+                      <li><span class="lg-ico sq" data-icon="amb-returning"></span><span>Returning to base (<bdi>RETURNING</bdi>)<small>Still available for tasking</small></span></li>
+                    </ul>
+                  </section>
+                  <section class="lg-group">
+                    <h3>Emergency Severity Index (<bdi>ESI 1–5</bdi>)</h3>
+                    <ul class="cols-3">
+                      <li><span class="lg-ico sq" data-icon="esi-1"></span><span>ESI 1 — Resuscitation</span></li>
+                      <li><span class="lg-ico sq" data-icon="esi-2"></span><span>ESI 2 — Emergent</span></li>
+                      <li><span class="lg-ico sq" data-icon="esi-3"></span><span>ESI 3 — Urgent</span></li>
+                      <li><span class="lg-ico sq" data-icon="esi-4"></span><span>ESI 4 — Less urgent</span></li>
+                      <li><span class="lg-ico sq" data-icon="esi-5"></span><span>ESI 5 — Non-urgent</span></li>
+                      <li><span class="lg-ico sq" data-icon="deferred"></span><span>Deferred incident</span></li>
+                    </ul>
+                  </section>
+                  <section class="lg-group lg-routes">
+                    <ul>
+                      <li><span class="lg-line"></span><span>Approved route (<bdi>OSRM</bdi>)</span></li>
+                      <li><span class="lg-line dashed"></span><span>Proposed route</span></li>
+                      <li><span class="lg-line return"></span><span>Return-to-base route</span></li>
+                    </ul>
+                  </section>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel card plan-card acc">
+          <h2><button type="button" class="acc-toggle" aria-expanded="false" aria-controls="planPanel">Current Plan &amp; Approval QR</button></h2>
+          <div class="acc-panel" id="planPanel">
+            <div class="acc-inner">
+              <div id="planBody"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Live board of EVERY incident of the session. index.js fills it from GET /api/state (the same refresh that
+             redraws the map), keeps the chosen tab and the scroll position, and a click on a row flies the map to it.
+             The title and the tabs stay in view. Collapsed by default. -->
+        <section class="panel card board-card acc" aria-labelledby="boardTitle">
+          <h2 id="boardTitle"><button type="button" class="acc-toggle" aria-expanded="false" aria-controls="boardPanel">All Active Incidents</button></h2>
+          <div class="acc-panel" id="boardPanel">
+            <div class="acc-inner">
+              <!-- Security / operational alerts: index.js (renderBoardAlerts) fills it from the same /api/state snapshot as the list. -->
+              <div id="boardAlerts" class="board-alerts" role="region" aria-label="Security and operational alerts"></div>
+              <div id="boardTabs" class="board-tabs" role="tablist" aria-label="Filter incidents by status">
+                <button type="button" class="board-tab active" role="tab" aria-selected="true" data-filter="all">All (<bdi data-board-count="all">0</bdi>)</button>
+                <button type="button" class="board-tab" role="tab" aria-selected="false" data-filter="dispatched">Dispatched (<bdi data-board-count="dispatched">0</bdi>)</button>
+                <button type="button" class="board-tab" role="tab" aria-selected="false" data-filter="deferred">Deferred (<bdi data-board-count="deferred">0</bdi>)</button>
+                <button type="button" class="board-tab" role="tab" aria-selected="false" data-filter="completed">Completed (<bdi data-board-count="completed">0</bdi>)</button>
+                <button type="button" class="board-tab" role="tab" aria-selected="false" data-filter="prank">Prank (<bdi data-board-count="prank">0</bdi>)</button>
+              </div>
+              <div id="boardList" class="board-list" role="group" aria-label="Incident list"></div>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <div id="map" role="application" aria-label="Map of ambulance units and hospitals in Nairobi">
+        <!-- Top-right floating Emergency Bell, Toast Pop-up, and WhatsApp-style Slide-down Notification Drawer -->
+        <div id="mapEmergencyHud" class="map-emg-hud" dir="ltr" hidden>
+          <div class="map-emg-bar">
+            <button id="mapEmergencyBtn" type="button" class="map-emg-btn is-calm"
+                    aria-expanded="false" aria-controls="mapEmergencyDrawer"
+                    title="Emergency notifications and critical resource status">
+              <span class="map-emg-bell" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                </svg>
+              </span>
+              <span id="mapEmergencyLabel" class="map-emg-label">Nominal</span>
+              <span id="mapEmergencyBadge" class="map-emg-badge" hidden>0</span>
+            </button>
+
+            <!-- Compact incoming pop-up notification pill (appears briefly on new alert; click opens drawer) -->
+            <div id="mapEmergencyToast" class="map-emg-toast" role="status" aria-live="polite" hidden>
+              <button id="mapEmergencyToastBody" type="button" class="map-emg-toast-body">
+                <span id="mapEmergencyToastTag" class="map-emg-toast-tag">Alert</span>
+                <span id="mapEmergencyToastText" class="map-emg-toast-text"></span>
+              </button>
+              <button id="mapEmergencyToastClose" type="button" class="map-emg-toast-close" aria-label="Dismiss notification">×</button>
+            </div>
+          </div>
+
+          <!-- WhatsApp-style slide-down notification drawer (toggles open/closed on bell click) -->
+          <div id="mapEmergencyDrawer" class="map-emg-drawer" role="region" aria-labelledby="mapEmgDrawerTitle" aria-hidden="true">
+            <div class="map-emg-drawer-head">
+              <div class="map-emg-drawer-title-wrap">
+                <span id="mapEmgDrawerTag" class="map-emg-drawer-tag">Nominal</span>
+                <strong id="mapEmgDrawerTitle" class="map-emg-drawer-title">Critical Resource &amp; Triage Alerts</strong>
+              </div>
+              <div class="map-emg-drawer-actions">
+                <button id="mapEmergencyMuteBtn" type="button" class="map-emg-icon-btn" aria-pressed="false" title="Toggle soft alert sound">🔔</button>
+                <button id="mapEmergencyClose" type="button" class="map-emg-icon-btn" aria-label="Collapse notifications">▴</button>
+              </div>
+            </div>
+            <div id="mapEmergencyActionHint" class="map-emg-hint">Adequate ambulance units and ICU beds available.</div>
+            <ul id="mapEmergencyList" class="map-emg-list"></ul>
+            <div id="mapEmergencyStats" class="map-emg-stats"></div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="sidebar side-left">
+        <section class="panel card chat-card acc">
+          <h2><button type="button" class="acc-toggle" aria-expanded="false" aria-controls="chatPanel">Operations Copilot (Ask About Current Status)</button></h2>
+          <div class="acc-panel" id="chatPanel">
+            <div class="acc-inner">
+              <div class="chips">
+                <button type="button" class="chip" data-q="Summarize the current plan and available units">Situation Summary</button>
+                <button type="button" class="chip" data-q="Why were some incidents deferred?">Deferral Reasons</button>
+                <button type="button" class="chip" data-q="How did the system select ICU hospitals?">ICU Selection</button>
+                <button type="button" class="chip" data-q="How does preempting a unit from a low-acuity case to a critical case work?">Preemption</button>
+              </div>
+              <div id="chatMessages" class="chat-messages" aria-live="polite"></div>
+              <form id="chatForm" class="chat-input-row">
+                <label for="chatInput" class="visually-hidden">Your question</label>
+                <input id="chatInput" class="input" type="text" maxlength="500" placeholder="Type your question here…" autocomplete="off" />
+                <button id="chatSend" type="submit" class="btn btn-agent">Send</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- Quick-add: COLLAPSED by default (no .is-open). -->
+        <section class="panel card urgent-card acc">
+          <h2><button type="button" class="acc-toggle" aria-expanded="false" aria-controls="urgentPanel">Urgent Surge Trigger</button></h2>
+          <div class="acc-panel" id="urgentPanel">
+            <div class="acc-inner">
+              <p class="muted">The agent triages it clinically; when the fleet is saturated, the nearest eligible unit is preempted under the priority rules.</p>
+              <div class="control-group">
+                <label for="urgentText" class="visually-hidden">Urgent incident report text</label>
+                <input id="urgentText" class="input urgent-input ltr" type="text" maxlength="2000"
+                       placeholder="Urgent incident report (leave blank to generate one random incident)..." />
+                <button id="urgentBtn" type="button" class="btn btn-urgent">Submit Urgent Incident</button>
+                <button id="randomBtn" type="button" class="btn btn-secondary">+10 Random Incidents</button>
+                <label class="check"><input id="pickLocation" type="checkbox" /> Set location by clicking on the map</label>
+              </div>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <section id="report" class="panel report" hidden>
+      <div class="report-top">
+        <div>
+          <h2>After-Action Report</h2>
+          <p id="reportMeta" class="muted"></p>
+        </div>
+        <div class="no-print report-actions">
+          <button id="reportAnalyticsBtn" type="button" class="btn btn-report" data-nav="analytics.html">📈 Open Analytics Page</button>
+          <button id="printBtn" type="button" class="btn btn-primary">Print / Save as PDF</button>
+          <button id="closeReportBtn" type="button" class="btn btn-secondary">Close</button>
+        </div>
+      </div>
+      <div id="reportMetrics" class="report-metrics"></div>
+
+      <div class="report-grid">
+        <div>
+          <h3>Remaining ICU Beds</h3>
+          <div id="reportHospitals"></div>
+          <h3>Deferred Incidents and Reasons</h3>
+          <div id="reportDeferred"></div>
+        </div>
+        <div>
+          <h3>Audit Log</h3>
+          <div id="reportAudit"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="vendor/leaflet/leaflet.js?v=20261215-en1"></script>
+  <script src="js/common.js?v=20261215-en1"></script>
+  <script src="js/index.js?v=20261215-en3"></script>
+
+  <!-- Accordion behaviour (layout only). Runs after index.js and touches no application state. -->
+  <script>
+  (function () {
+    'use strict';
+
+    var SETTLE_MS = 340; // a bit longer than --acc-speed (0.28s); also covers prefers-reduced-motion (no transitionend)
+
+    // The Leaflet map instance lives in index.js; read it defensively (global lexical binding or window property).
+    function getMap() {
+      try {
+        if (typeof map !== 'undefined' && map && typeof map.invalidateSize === 'function') return map;
+      } catch (e) { /* not declared / not ready */ }
+      try {
+        if (window.map && typeof window.map.invalidateSize === 'function') return window.map;
+      } catch (e) { /* ignore */ }
+      return null;
+    }
+
+    function refreshMap() {
+      var m = getMap();
+      if (m) m.invalidateSize();
+    }
+
+    function panelOf(acc) {
+      for (var i = 0; i < acc.children.length; i++) {
+        if (acc.children[i].classList.contains('acc-panel')) return acc.children[i];
+      }
+      return null;
+    }
+
+    function toggleOf(acc) {
+      // the toggle sits directly in the accordion (nested) or inside its h2/h3 heading
+      for (var i = 0; i < acc.children.length; i++) {
+        var el = acc.children[i];
+        if (el.classList.contains('acc-toggle')) return el;
+        if (/^H[1-6]$/.test(el.tagName)) {
+          var t = el.querySelector(':scope > .acc-toggle');
+          if (t) return t;
+        }
+      }
+      return null;
+    }
+
+    function settle(acc) {
+      if (acc._accTimer) { clearTimeout(acc._accTimer); acc._accTimer = null; }
+      if (acc.classList.contains('is-open')) acc.classList.add('acc-settled');
+      refreshMap();
+    }
+
+    function setOpen(acc, open) {
+      var toggle = toggleOf(acc);
+      if (acc._accTimer) { clearTimeout(acc._accTimer); acc._accTimer = null; }
+
+      acc.classList.remove('acc-settled');
+      acc.classList.toggle('is-open', open);
+      if (toggle) toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+
+      refreshMap();                       // right away, for layouts that change instantly
+      acc._accTimer = setTimeout(function () {
+        acc._accTimer = null;
+        if (open && acc.classList.contains('is-open')) acc.classList.add('acc-settled');
+        refreshMap();                     // once the height animation is over
+      }, SETTLE_MS);
+    }
+
+    // Initial sync: aria-expanded mirrors .is-open; already-open sections need no clipping.
+    var accs = document.querySelectorAll('.acc');
+    Array.prototype.forEach.call(accs, function (acc) {
+      var open = acc.classList.contains('is-open');
+      var toggle = toggleOf(acc);
+      if (toggle) toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) acc.classList.add('acc-settled');
+
+      var panel = panelOf(acc);
+      if (panel) {
+        panel.addEventListener('transitionend', function (e) {
+          if (e.target !== panel || e.propertyName !== 'grid-template-rows') return;
+          settle(acc);
+        });
+      }
+    });
+
+    // One delegated click handler for every toggle.
+    document.addEventListener('click', function (e) {
+      var toggle = e.target.closest ? e.target.closest('.acc-toggle') : null;
+      if (!toggle) return;
+      var acc = toggle.closest('.acc');
+      if (!acc) return;
+      setOpen(acc, !acc.classList.contains('is-open'));
+    });
+
+    // Keep the map correct when the window (or a breakpoint layout) changes size.
+    var resizeTimer = null;
+    window.addEventListener('resize', function () {
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(refreshMap, 120);
+    });
+    window.addEventListener('load', refreshMap);
+
+    // Extra safety: re-measure once webfonts have settled (font metrics shift the layout),
+    // shortly after load, and whenever the map container itself changes size
+    // (sidebar accordions, breakpoints, browser zoom). Debounced to one call per frame.
+    window.addEventListener('load', function () { setTimeout(refreshMap, 250); });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(refreshMap).catch(function () {});
+    }
+    if (typeof ResizeObserver === 'function') {
+      var mapEl = document.getElementById('map');
+      var raf = 0;
+      if (mapEl) {
+        new ResizeObserver(function () {
+          if (raf) return;
+          raf = requestAnimationFrame(function () { raf = 0; refreshMap(); });
+        }).observe(mapEl);
+      }
+    }
+  })();
+  </script>
+</body>
+</html>
