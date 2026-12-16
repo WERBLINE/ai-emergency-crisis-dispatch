@@ -1,0 +1,15 @@
+# Secrets & API keys
+.env
+
+# Python virtual environment & bytecode cache
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Runtime SQLite database, logs & generated QR codes
+*.db
+*.sqlite
+*.sqlite3
+*.log
+data/qr_*.png
